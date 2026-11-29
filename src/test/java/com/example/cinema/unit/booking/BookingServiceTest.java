@@ -81,6 +81,14 @@ class BookingServiceTest {
     }
 
     @Test
+    void createsBookingWithSharedShowtimeLock() {
+        bookingService.createBooking(userId, showtimeId, List.of(standardSeatId));
+
+        assertEquals(1, theaterApi.getSharedLockCalls());
+        assertEquals(0, theaterApi.getExclusiveLockCalls());
+    }
+
+    @Test
     void rejectsEmptySeatList() {
         assertThrows(IllegalArgumentException.class,
                 () -> bookingService.createBooking(userId, showtimeId, List.of()));
@@ -219,7 +227,7 @@ class BookingServiceTest {
                 () -> bookingService.cancelBooking(userId, booking.getBookingId()));
         assertEquals(BookingStatus.CONFIRMED,
                 bookingRepository.findById(booking.getBookingId()).orElseThrow().getStatus());
-        assertEquals(true, bookingRepository.existsByShowtimeIdAndSeatId(showtimeId, standardSeatId));
+        assertEquals(true, bookingRepository.findBookedSeatIds(showtimeId).contains(standardSeatId));
     }
 
     @Test

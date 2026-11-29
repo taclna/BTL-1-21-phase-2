@@ -12,5 +12,4 @@ interface BookingSeatJpaRepository extends JpaRepository<BookingSeatEntity, UUID
 
     List<BookingSeatEntity> findAllByBookingId(UUID bookingId);
 
-    boolean existsByShowtimeIdAndSeatIdAndReleasedAtIsNull(UUID showtimeId, UUID seatId);
 }

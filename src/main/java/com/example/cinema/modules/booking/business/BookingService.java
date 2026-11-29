@@ -78,12 +78,11 @@ public class BookingService {
         try {
             validateBookingRequest(userId, showtimeId, seatIds);
 
-            ShowtimeSnapshot showtime = showtimeModuleApi.lockShowtimeForBooking(showtimeId);
+            ShowtimeSnapshot showtime = showtimeModuleApi.lockShowtimeShareForBooking(showtimeId);
             List<SeatSnapshot> seatSnapshots = showtimeModuleApi.getSeatSnapshots(seatIds);
 
             validateShowtime(showtime, showtimeId);
             validateSeats(showtime, seatSnapshots, seatIds);
-            validateSeatAvailable(seatIds, showtimeId);
 
             List<bookingSeat> bookingSeats = createBookingSeats(showtime, seatSnapshots);
             BigDecimal totalAmount = getTotalAmount(bookingSeats);
@@ -107,14 +106,6 @@ public class BookingService {
             }
         }
         throw new IllegalStateException("Could not generate a unique booking code");
-    }
-
-    private void validateSeatAvailable(List<UUID> seatIds, UUID showtimeId) {
-        for (UUID seatId : seatIds) {
-            if (bookingRepository.existsByShowtimeIdAndSeatId(showtimeId, seatId)) {
-                throw new SeatAlreadyBookedException();
-            }
-        }
     }
 
     @Transactional
