@@ -49,6 +49,7 @@ class BookingSeatEntity {
         this.releasedAt = releasedAt;
     }
 
+    UUID getBookingId() { return bookingId; }
     UUID getSeatId() { return seatId; }
     BigDecimal getPrice() { return price; }
     Instant getReleasedAt() { return releasedAt; }

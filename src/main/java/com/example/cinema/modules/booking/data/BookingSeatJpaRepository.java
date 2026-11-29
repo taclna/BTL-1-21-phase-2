@@ -1,5 +1,6 @@
 package com.example.cinema.modules.booking.data;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -11,6 +12,8 @@ interface BookingSeatJpaRepository extends JpaRepository<BookingSeatEntity, UUID
     List<UUID> findBookedSeatIds(UUID showtimeId);
 
     List<BookingSeatEntity> findAllByBookingId(UUID bookingId);
+
+    List<BookingSeatEntity> findAllByBookingIdIn(Collection<UUID> bookingIds);
 
     boolean existsByShowtimeIdAndSeatIdAndReleasedAtIsNull(UUID showtimeId, UUID seatId);
 }

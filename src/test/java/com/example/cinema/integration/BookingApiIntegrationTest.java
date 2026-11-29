@@ -7,10 +7,12 @@ import com.example.cinema.modules.theater.business.Auditorium;
 import com.example.cinema.modules.theater.business.AuditoriumService;
 import com.example.cinema.modules.theater.business.CreateAuditoriumCommand;
 import com.example.cinema.modules.theater.business.CreateShowtimeCommand;
+import com.example.cinema.modules.theater.business.Seat;
 import com.example.cinema.modules.theater.business.SeatType;
 import com.example.cinema.modules.theater.business.Showtime;
 import com.example.cinema.modules.theater.business.ShowtimeService;
 import com.fasterxml.jackson.databind.JsonNode;
+import jakarta.persistence.EntityManagerFactory;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
@@ -24,6 +26,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,6 +66,9 @@ class BookingApiIntegrationTest {
     private JdbcTemplate jdbc;
 
     @Autowired
+    private EntityManagerFactory entityManagerFactory;
+
+    @Autowired
     private AuditoriumService auditoriumService;
 
     @Autowired
@@ -71,6 +78,7 @@ class BookingApiIntegrationTest {
     private UUID secondCustomer;
     private Showtime showtime;
     private UUID seatId;
+    private UUID secondSeatId;
 
     @BeforeEach
     void seed() {
@@ -88,7 +96,9 @@ class BookingApiIntegrationTest {
         Instant startsAt = Instant.now().plus(Duration.ofDays(2)).truncatedTo(ChronoUnit.SECONDS);
         showtime = showtimeService.create(new CreateShowtimeCommand(
                 movieId, auditorium.id(), startsAt, new BigDecimal("90000.00")));
-        seatId = auditoriumService.findSeats(auditorium.id()).getFirst().id();
+        List<Seat> seats = auditoriumService.findSeats(auditorium.id());
+        seatId = seats.getFirst().id();
+        secondSeatId = seats.get(1).id();
     }
 
     @Test
@@ -263,6 +273,67 @@ class BookingApiIntegrationTest {
     }
 
     @Test
+    void paginatedBookingListsUseAConstantNumberOfQueries() {
+        assertThat(createBooking(firstCustomer, seatId).getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(createBooking(firstCustomer, secondSeatId).getStatusCode()).isEqualTo(HttpStatus.CREATED);
+
+        Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        statistics.setStatisticsEnabled(true);
+        statistics.clear();
+
+        ResponseEntity<JsonNode> customerList = get("/api/v1/bookings?page=1&pageSize=2", firstCustomer);
+        assertThat(customerList.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(customerList.getBody()).isNotNull();
+        assertThat(customerList.getBody().path("data").size()).isEqualTo(2);
+        assertThat(statistics.getPrepareStatementCount()).isEqualTo(3);
+
+        UUID adminId = insertAdmin();
+        statistics.clear();
+
+        ResponseEntity<JsonNode> adminList = restTemplate.exchange(
+                "/api/v1/admin/bookings?page=1&pageSize=2",
+                HttpMethod.GET,
+                new HttpEntity<>(bearerHeaders(adminId, User.Role.ADMIN)),
+                JsonNode.class);
+        assertThat(adminList.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(adminList.getBody()).isNotNull();
+        assertThat(adminList.getBody().path("data").isArray()).isTrue();
+        assertThat(statistics.getPrepareStatementCount()).isEqualTo(3);
+    }
+
+    @Test
+    void printsExplainPlansForBookingListQueries() {
+        ResponseEntity<JsonNode> firstBooking = createBooking(firstCustomer, seatId);
+        ResponseEntity<JsonNode> secondBooking = createBooking(firstCustomer, secondSeatId);
+        assertThat(firstBooking.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(secondBooking.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+
+        UUID firstBookingId = UUID.fromString(
+                firstBooking.getBody().path("data").path("bookingId").asText());
+        UUID secondBookingId = UUID.fromString(
+                secondBooking.getBody().path("data").path("bookingId").asText());
+
+        printExplainPlan("GET /bookings", """
+                SELECT *
+                FROM bookings
+                WHERE user_id = ?
+                ORDER BY created_at DESC, id DESC
+                LIMIT 20 OFFSET 0
+                """, firstCustomer);
+        printExplainPlan("GET /admin/bookings", """
+                SELECT *
+                FROM bookings
+                ORDER BY created_at DESC, id DESC
+                LIMIT 20 OFFSET 0
+                """);
+        printExplainPlan("Batch booking seats", """
+                SELECT *
+                FROM booking_seats
+                WHERE booking_id IN (?, ?)
+                """, firstBookingId, secondBookingId);
+    }
+
+    @Test
     void prometheusExportsRuntimeAndBookingBusinessMetrics() {
         String before = prometheusMetrics();
         double bookingsBefore = metricValue(before, "booking_creation_total");
@@ -328,6 +399,12 @@ class BookingApiIntegrationTest {
         Pattern pattern = Pattern.compile("(?m)^" + Pattern.quote(metricName) + " ([0-9.Ee+-]+)$");
         Matcher matcher = pattern.matcher(metrics);
         return matcher.find() ? Double.parseDouble(matcher.group(1)) : 0;
+    }
+
+    private void printExplainPlan(String label, String sql, Object... parameters) {
+        List<String> plan = jdbc.queryForList(
+                "EXPLAIN (ANALYZE, BUFFERS) " + sql, String.class, parameters);
+        System.out.printf("%nEXPLAIN %s%n%s%n", label, String.join(System.lineSeparator(), plan));
     }
 
     private void assertSeatStatus(String expectedStatus) {
