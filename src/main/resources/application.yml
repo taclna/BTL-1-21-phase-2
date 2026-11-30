@@ -23,6 +23,12 @@ cinema:
     enabled: true
   theater:
     enabled: true
+  rate-limit:
+    # E3 (ADR-004). Placeholder limit until the CP2 saturation point is measured; then set it from that number.
+    enabled: true
+    max-concurrent-requests: 64
+    max-wait: 50ms
+    retry-after: 1s
   jwt:
     secret: ${JWT_SECRET:}
     expiration-seconds: ${JWT_EXPIRATION_SECONDS:3600}
