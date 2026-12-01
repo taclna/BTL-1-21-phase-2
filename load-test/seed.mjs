@@ -2,11 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-// SEED_SCOPE: movie (default) | all (S1/S3 fixtures) | large (everything in "all" plus the S7 dataset for E4/S5).
+// SEED_SCOPE: movie (default) | all (S1/S3 fixtures) | large (everything in "all" plus the S7 dataset for E4/S5)
+//             | hot (everything in "all" plus one hot showtime with one user per seat for S2).
 const base=(process.env.BASE_URL || 'http://127.0.0.1:8080').replace(/\/$/,'');
 const scope=process.env.SEED_SCOPE || 'movie';
-if(!['movie','all','large'].includes(scope)) throw new Error('SEED_SCOPE must be movie, all or large');
-const full=scope==='all' || scope==='large';
+if(!['movie','all','large','hot'].includes(scope)) throw new Error('SEED_SCOPE must be movie, all, large or hot');
+const full=scope!=='movie';
 const count=Number(process.env.MOVIE_COUNT || 1000);
 const deletedCount=Number(process.env.DELETED_COUNT || 50);
 const vus=Number(process.env.VUS || 50);
@@ -65,9 +66,10 @@ if(full) {
     }
 }
 if(scope==='large') await seedLarge();
+if(scope==='hot') await seedHot();
 persist();
 console.log('Created '+count+' movies; '+deletedCount+' soft-deleted. Fixtures: '+output);
-console.log('Fixtures contain tokens when scope=all or large. Regenerate or refresh them after login tokens expire.');
+console.log('Fixtures contain tokens unless scope=movie. Regenerate or refresh them after login tokens expire.');
 
 // ---------------------------------------------------------------------------------------------
 // S7 large dataset (docs/phase-2/ke-hoach.md, E4). Bookings go through the public API so every
@@ -174,6 +176,35 @@ async function seedLarge() {
         normalBookingsAverage:(allBookings.length-heavyTotal)/cfg.normalUsers,seedSeconds:(Date.now()-started)/1000};
     persist();
     log('done: '+seatRows+' booking_seats rows ('+(100*saved.largeStats.cancelledShareActual).toFixed(1)+'% cancelled)');
+}
+// ---------------------------------------------------------------------------------------------
+// S2 hot showtime (docs/phase-2/e1-tranh-ghe.md section 5). One room and one showtime; every user
+// owns exactly one seat, so concurrent bookings never compete for a seat, only for the showtime lock.
+async function seedHot() {
+    const seatsWanted=Number(process.env.HOT_SEATS || 400);
+    const seatsPerRow=Number(process.env.HOT_SEATS_PER_ROW || 20);
+    const concurrency=Number(process.env.SEED_CONCURRENCY || 8);
+    if(!Number.isInteger(seatsWanted) || seatsWanted<1 || !Number.isInteger(seatsPerRow) || seatsPerRow<1
+        || Math.ceil(seatsWanted/seatsPerRow)>26 || !(concurrency>=1)) throw new Error('Invalid HOT_SEATS, HOT_SEATS_PER_ROW or SEED_CONCURRENCY');
+    const started=Date.now();
+    const rows=Math.ceil(seatsWanted/seatsPerRow);
+    const seatLayout=Array.from({length:rows},(_,index)=>({row:'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[index],from:1,
+        to:Math.min(seatsPerRow,seatsWanted-index*seatsPerRow),type:'STANDARD'}));
+    const room=await api('POST','/api/v1/admin/auditoriums',{name:prefix+'-hot',seatLayout},admin,201);
+    const startsAt=new Date(Date.now()+48*3600000);
+    const showtime=await api('POST','/api/v1/admin/showtimes',{movieId:saved.movieIds[0],auditoriumId:room.id,
+        startsAt:startsAt.toISOString(),basePrice:90000},admin,201);
+    const seats=[...room.seats].sort((a,b)=>a.row.localeCompare(b.row) || a.number-b.number);
+    if(seats.length!==seatsWanted) throw new Error('Hot room returned '+seats.length+' seats, expected '+seatsWanted);
+    const users=await pool(seats,concurrency,async(seat,index)=>{
+        const username=prefix+'-hot-'+index;
+        const user=await api('POST','/api/v1/auth/register',{username,password},undefined,201);
+        return {userId:user.id,username,token:await login(username),seatId:seat.id};
+    });
+    saved.hot={showtimeId:showtime.id,auditoriumId:room.id,startsAt:startsAt.toISOString(),users,
+        seedSeconds:(Date.now()-started)/1000};
+    persist();
+    console.log('[hot] '+users.length+' users with one seat each on showtime '+showtime.id);
 }
 async function pool(items,limit,worker) {
     const results=new Array(items.length);let next=0;

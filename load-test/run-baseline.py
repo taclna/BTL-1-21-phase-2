@@ -152,6 +152,21 @@ def read_deadlocks(psql, env, timeout_seconds):
         raise RuntimeError(f"unexpected deadlock counter from psql: {value!r}") from error
 
 
+def read_table_rows(psql, env, timeout_seconds):
+    """Row counts of the booking tables; errors are recorded instead of stopping the run."""
+    sampled_at = utc_now()
+    try:
+        value = run_psql(psql, env,
+                         "SELECT (SELECT count(*) FROM booking_seats), "
+                         "(SELECT count(*) FROM booking_seats WHERE released_at IS NOT NULL), "
+                         "(SELECT count(*) FROM bookings)", timeout_seconds)
+        seat_rows, released_rows, bookings = (int(field) for field in value.split(","))
+    except (RuntimeError, ValueError) as error:
+        return {"sampledAtUtc": sampled_at, "error": str(error)}
+    return {"sampledAtUtc": sampled_at, "bookingSeatRows": seat_rows,
+            "releasedBookingSeatRows": released_rows, "bookings": bookings}
+
+
 def sample_postgres(psql, env, timeout_seconds, writer):
     timestamp = utc_now()
     try:
@@ -268,7 +283,7 @@ def sample_resources(k6_pid, api_pid, db_pid, writer, previous, previous_time, c
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scenario", choices=("movie-read", "booking", "contention", "stress-read"), default="booking")
+    parser.add_argument("--scenario", choices=("movie-read", "booking", "contention", "stress-read", "hot-showtime"), default="booking")
     parser.add_argument("--app-ref", default=os.environ.get("APP_REF"),
                         help="application tag/branch being measured")
     parser.add_argument("--app-commit", default=os.environ.get("APP_GIT_COMMIT"),
@@ -301,7 +316,11 @@ def main():
     args = parser.parse_args()
     if args.repeats < 3:
         parser.error("use at least three repeats")
-    if args.scenario != "stress-read" and any(level < 1 or level > 50 for level in args.levels):
+    if args.scenario == "hot-showtime":
+        # S2 levels are target bookings per second, not VUs.
+        if any(level < 1 or level > 5000 for level in args.levels):
+            parser.error("hot-showtime levels are booking rates from 1 to 5000 per second")
+    elif args.scenario != "stress-read" and any(level < 1 or level > 50 for level in args.levels):
         parser.error("use VU levels from 1 to 50")
     if args.scenario == "stress-read":
         # S5 ramps its own arrival-rate stages (STAGES env); one k6 run covers every stage.
@@ -349,9 +368,10 @@ def main():
         "harnessGitCommit": harness_commit,
         "scenario": args.scenario,
         "levels": args.levels,
+        "levelUnit": "bookings per second" if args.scenario == "hot-showtime" else "VUs",
         "repeats": args.repeats,
-        "warmupSeconds": 30 if args.scenario in ("movie-read", "booking", "stress-read") else 0,
-        "measureSeconds": (120 if args.scenario in ("movie-read", "booking")
+        "warmupSeconds": 30 if args.scenario in ("movie-read", "booking", "stress-read", "hot-showtime") else 0,
+        "measureSeconds": (120 if args.scenario in ("movie-read", "booking", "hot-showtime")
                            else "STAGES x STAGE_SECONDS plus ramps" if args.scenario == "stress-read"
                            else "one iteration per VU"),
         "stressStages": os.environ.get("STAGES", "250,500,1000,1500,2000,3000") if args.scenario == "stress-read" else None,
@@ -388,7 +408,12 @@ def main():
     contention_index = 0
     for level in args.levels:
         for repeat in range(1, args.repeats + 1):
-            name = f"{args.scenario}-run{repeat}" if level is None else f"{args.scenario}-{level}vu-run{repeat}"
+            if level is None:
+                name = f"{args.scenario}-run{repeat}"
+            elif args.scenario == "hot-showtime":
+                name = f"{args.scenario}-{level}rps-run{repeat}"
+            else:
+                name = f"{args.scenario}-{level}vu-run{repeat}"
             raw_path = run_root / f"{name}-raw.json"
             summary_path = run_root / f"{name}.json"
             resource_path = run_root / f"{name}-resources.csv"
@@ -396,13 +421,15 @@ def main():
             deadlock_path = run_root / f"{name}-deadlocks.json"
             prometheus_path = run_root / f"{name}-prometheus.txt"
             env = os.environ.copy()
-            warmup_seconds = 30 if args.scenario in ("movie-read", "booking", "stress-read") else 0
+            warmup_seconds = 30 if args.scenario in ("movie-read", "booking", "stress-read", "hot-showtime") else 0
             env.update({
                 "WARMUP_SECONDS": str(warmup_seconds),
                 "GIT_COMMIT": app_commit,
                 "SUMMARY_PATH": str(summary_path),
             })
-            if level is not None:
+            if args.scenario == "hot-showtime":
+                env.update({"RATE": str(level), "DURATION_SECONDS": "120"})
+            elif level is not None:
                 env.update({
                     "VUS": str(level),
                     "DURATION_SECONDS": "120" if args.scenario in ("movie-read", "booking") else "1",
@@ -411,6 +438,10 @@ def main():
                 contention_index += 1
                 env["CONTENTION_RUN_INDEX"] = str(contention_index)
             command = [args.k6, "run", "--quiet", "--include-system-env-vars", "--out", f"json={raw_path}", str(LOAD / f"{args.scenario}.js")]
+
+            table_rows_before = None
+            if postgres_enabled and args.scenario == "hot-showtime":
+                table_rows_before = read_table_rows(args.psql, postgres_env, args.monitor_timeout)
 
             deadlocks_before = None
             deadlocks_before_at = None
@@ -489,6 +520,11 @@ def main():
                 ),
             }
             deadlock_path.write_text(json.dumps(deadlock_result, indent=2) + "\n", encoding="utf-8")
+            if table_rows_before is not None:
+                # Soft cancel keeps released rows, so booking_seats grows during S2; report it with the run.
+                table_rows = {"before": table_rows_before,
+                              "after": read_table_rows(args.psql, postgres_env, args.monitor_timeout)}
+                (run_root / f"{name}-table-rows.json").write_text(json.dumps(table_rows, indent=2) + "\n", encoding="utf-8")
             if code:
                 raise SystemExit(f"k6 failed for {name}; inspect logs in {run_root}")
             print(f"Completed {name}", flush=True)
