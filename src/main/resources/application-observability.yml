@@ -1,0 +1,16 @@
+# Enable histograms only for the local dashboard / explicit E5 measurements.
+# Exposure and export permissions remain owned by local/test/perf/prod.
+spring:
+  config:
+    activate:
+      on-profile: observability
+
+management:
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      minimum-expected-value:
+        http.server.requests: 1ms
+      maximum-expected-value:
+        http.server.requests: 5s

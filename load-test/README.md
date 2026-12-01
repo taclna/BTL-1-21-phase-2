@@ -168,6 +168,11 @@ Seed `large` chạy lại cho mỗi phiên bản vì schema bị reset; tính th
 
 ### Hạ tầng scale local bằng Docker
 
+Để chạy thêm Prometheus/Grafana, thêm `-Observability` vào hai script dưới đây.
+Dashboard được provision tự động, không yêu cầu E7. Xem
+[hướng dẫn demo E5/E6](../docs/phase-2/demo-scale-observability.md) để đổi cổng,
+tách project/database, kiểm tra histogram/p95 và dừng bộ giám sát.
+
 `compose.scale.yaml` dựng PostgreSQL, Redis, hai API instance và nginx. Script PowerShell khởi động API 1 trước, chờ Flyway và readiness hoàn tất, rồi mới khởi động API 2 và nginx:
 
 ~~~powershell

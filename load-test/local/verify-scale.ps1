@@ -1,11 +1,21 @@
 param(
-    [int]$RequestCount = 6
+    [ValidateRange(2, 1000)]
+    [int]$RequestCount = 6,
+    [switch]$Observability,
+    [switch]$IncludeIdempotency
 )
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 $composeFile = Join-Path $repoRoot 'compose.scale.yaml'
-$projectName = 'cinema-phase2-scale'
+$projectName = if ($env:SCALE_PROJECT_NAME) { $env:SCALE_PROJECT_NAME } else { 'cinema-phase2-scale' }
+if ($IncludeIdempotency -and -not $Observability) {
+    throw 'IncludeIdempotency requires Observability.'
+}
+$composeArguments = @('--project-name', $projectName, '--file', $composeFile)
+if ($Observability) {
+    $composeArguments += @('--file', (Join-Path $repoRoot 'compose.observability.yaml'))
+}
 $api1Port = if ($env:SCALE_API1_PORT) { $env:SCALE_API1_PORT } else { '8081' }
 $api2Port = if ($env:SCALE_API2_PORT) { $env:SCALE_API2_PORT } else { '8082' }
 $nginxPort = if ($env:SCALE_NGINX_PORT) { $env:SCALE_NGINX_PORT } else { '8080' }
@@ -50,7 +60,7 @@ if ($distinctUpstreams.Count -lt 2) {
     throw "Expected both API instances, observed: $($distinctUpstreams -join ', ')"
 }
 
-$blockedActuatorPaths = @('/actuator', '/actuator/health')
+$blockedActuatorPaths = @('/actuator', '/actuator/health', '/actuator/prometheus')
 foreach ($path in $blockedActuatorPaths) {
     $actuatorStatus = $null
     try {
@@ -71,12 +81,12 @@ foreach ($path in $blockedActuatorPaths) {
     }
 }
 
-$redisReply = (& docker compose `
-    --project-name $projectName `
-    --file $composeFile `
-    exec -T redis redis-cli ping).Trim()
+$redisReply = (& docker compose @composeArguments exec -T redis redis-cli ping).Trim()
 if ($LASTEXITCODE -ne 0 -or $redisReply -ne 'PONG') {
     throw "Redis health check failed: $redisReply"
 }
 
 Write-Host "Scale verification passed: $($distinctUpstreams.Count) API instances, actuator hidden, Redis PONG."
+if ($Observability) {
+    & (Join-Path $PSScriptRoot 'verify-observability.ps1') -IncludeIdempotency:$IncludeIdempotency
+}

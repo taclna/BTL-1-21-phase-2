@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: cinema-api
+    metrics_path: /actuator/prometheus
+    scrape_timeout: 4s
+    static_configs:
+      - targets: [api1:8080]
+        labels:
+          instance: api1
+      - targets: [api2:8080]
+        labels:
+          instance: api2

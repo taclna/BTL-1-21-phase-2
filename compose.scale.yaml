@@ -9,6 +9,16 @@ x-api-environment: &api-environment
   JWT_EXPIRATION_SECONDS: ${JWT_EXPIRATION_SECONDS:-3600}
   DEMO_ADMIN_USERNAME: ${DEMO_ADMIN_USERNAME:-admin}
   DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:-demo-pass-1234}
+  JAVA_TOOL_OPTIONS: ${SCALE_JAVA_TOOL_OPTIONS:--Xms256m -Xmx768m}
+  SPRING_DATA_REDIS_HOST: redis
+  SPRING_DATA_REDIS_PORT: 6379
+
+x-api-healthcheck: &api-healthcheck
+  test: ["CMD", "curl", "--fail", "--silent", "--max-time", "3", "http://127.0.0.1:8080/actuator/health/readiness"]
+  interval: 5s
+  timeout: 4s
+  start_period: 30s
+  retries: 30
 
 services:
   db:
@@ -39,9 +49,10 @@ services:
       - "127.0.0.1:${SCALE_REDIS_PORT:-56379}:6379"
 
   api1:
-    image: cinema-phase2-api:local
+    image: ${SCALE_API_IMAGE:-cinema-phase2-api:local}
     build: .
     environment: *api-environment
+    healthcheck: *api-healthcheck
     depends_on:
       db:
         condition: service_healthy
@@ -49,20 +60,30 @@ services:
       - "127.0.0.1:${SCALE_API1_PORT:-8081}:8080"
 
   api2:
-    image: cinema-phase2-api:local
+    image: ${SCALE_API_IMAGE:-cinema-phase2-api:local}
     build: .
     environment: *api-environment
+    healthcheck: *api-healthcheck
     depends_on:
       db:
+        condition: service_healthy
+      api1:
         condition: service_healthy
     ports:
       - "127.0.0.1:${SCALE_API2_PORT:-8082}:8080"
 
   nginx:
-    image: nginx:1.27-alpine
+    image: nginx:1.28-alpine
     depends_on:
-      - api1
-      - api2
+      api1:
+        condition: service_healthy
+      api2:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/nginx-health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     volumes:
       - ./load-test/nginx/nginx.docker.conf:/etc/nginx/nginx.conf:ro
     ports:
