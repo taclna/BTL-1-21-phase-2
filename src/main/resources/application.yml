@@ -10,7 +10,7 @@ spring:
   cache:
     type: caffeine
     # Fixed names: an undeclared cache fails fast, and hit ratios are exported from startup.
-    cache-names: theater-schedules,theater-showtimes
+    cache-names: theater-schedules,theater-showtimes,movie-details,movie-lists
     caffeine:
       spec: maximumSize=1000,expireAfterWrite=60s,recordStats
   flyway:
