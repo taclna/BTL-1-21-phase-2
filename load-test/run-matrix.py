@@ -184,6 +184,8 @@ def stop_process(process):
 def resolve_seed_scope(seed_scope, scenario):
     if seed_scope != "auto":
         return seed_scope
+    if scenario == "hot-showtime":
+        return "hot"
     return "movie" if scenario == "movie-read" else "all"
 
 
@@ -262,9 +264,9 @@ def main():
     parser.add_argument("--repo-url", default=default_repo_url())
     parser.add_argument("--app-dir", type=pathlib.Path,
                         default=pathlib.Path(os.environ.get("APP_CHECKOUT", "/kaggle/working/cinema-app")))
-    parser.add_argument("--scenario", choices=("movie-read", "booking", "contention", "stress-read"), default="contention")
-    parser.add_argument("--seed-scope", choices=("auto", "movie", "all", "large"), default="auto",
-                        help="seed.mjs scope; auto = movie for movie-read, all otherwise. "
+    parser.add_argument("--scenario", choices=("movie-read", "booking", "contention", "stress-read", "hot-showtime"), default="contention")
+    parser.add_argument("--seed-scope", choices=("auto", "movie", "all", "large", "hot"), default="auto",
+                        help="seed.mjs scope; auto = movie for movie-read, hot for hot-showtime, all otherwise. "
                              "Use large for E4/S5 (tune with LARGE_* environment variables)")
     parser.add_argument("--levels", type=int, nargs="+", default=(2,))
     parser.add_argument("--repeats", type=int, default=3)
@@ -286,7 +288,12 @@ def main():
     seed_scope = resolve_seed_scope(args.seed_scope, args.scenario)
     if args.scenario == "stress-read" and seed_scope == "movie":
         parser.error("stress-read needs showtimes; use --seed-scope all or large")
-    if any(level < 1 or level > 50 for level in args.levels):
+    if args.scenario == "hot-showtime" and seed_scope != "hot":
+        parser.error("hot-showtime needs --seed-scope hot (or auto)")
+    if args.scenario == "hot-showtime":
+        if any(level < 1 or level > 5000 for level in args.levels):
+            parser.error("hot-showtime levels are booking rates from 1 to 5000 per second")
+    elif any(level < 1 or level > 50 for level in args.levels):
         parser.error("VU levels must be from 1 to 50")
     if args.movie_count < 1 or args.deleted_count < 0 or args.deleted_count >= args.movie_count:
         parser.error("use movie-count > deleted-count >= 0")
@@ -349,7 +356,9 @@ def main():
             )
             wait_for_api(process, base_url, api_log_path, args.api_timeout)
             measurement_env = seed_application(
-                app_env, args.movie_count, args.deleted_count, max(args.levels), seed_scope,
+                # hot-showtime levels are booking rates; the "all" part of the seed only needs a few VU fixtures.
+                app_env, args.movie_count, args.deleted_count,
+                2 if args.scenario == "hot-showtime" else max(args.levels), seed_scope,
             )
             entry["seed"] = seed_evidence(seed_scope)
             write_manifest(manifest_path, harness_commit, entries)
