@@ -281,9 +281,14 @@ def sample_resources(k6_pid, api_pid, db_pid, writer, previous, previous_time, c
     return now
 
 
+# Scenarios that share a script with another profile.
+SCRIPT_FILES = {"overload-spike": "overload.js"}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scenario", choices=("movie-read", "booking", "contention", "stress-read", "hot-showtime"), default="booking")
+    parser.add_argument("--scenario", choices=("movie-read", "booking", "contention", "stress-read", "hot-showtime", "overload", "overload-spike"),
+                        default="booking")
     parser.add_argument("--app-ref", default=os.environ.get("APP_REF"),
                         help="application tag/branch being measured")
     parser.add_argument("--app-commit", default=os.environ.get("APP_GIT_COMMIT"),
@@ -316,14 +321,14 @@ def main():
     args = parser.parse_args()
     if args.repeats < 3:
         parser.error("use at least three repeats")
-    if args.scenario == "hot-showtime":
-        # S2 levels are target bookings per second, not VUs.
+    if args.scenario in ("hot-showtime", "overload"):
+        # S2 levels are bookings per second and S6 levels are requests per second, not VUs.
         if any(level < 1 or level > 5000 for level in args.levels):
-            parser.error("hot-showtime levels are booking rates from 1 to 5000 per second")
+            parser.error(f"{args.scenario} levels are rates from 1 to 5000 per second")
     elif args.scenario != "stress-read" and any(level < 1 or level > 50 for level in args.levels):
         parser.error("use VU levels from 1 to 50")
-    if args.scenario == "stress-read":
-        # S5 ramps its own arrival-rate stages (STAGES env); one k6 run covers every stage.
+    if args.scenario in ("stress-read", "overload-spike"):
+        # S5 ramps its own stages (STAGES env) and the S6 spike runs its own profile; one k6 run covers it all.
         args.levels = [None]
     if args.scenario == "contention" and len(args.levels) * args.repeats > 9:
         parser.error("contention fixture has nine independent seats; use the default 10/25/50 levels and three repeats")
@@ -368,10 +373,13 @@ def main():
         "harnessGitCommit": harness_commit,
         "scenario": args.scenario,
         "levels": args.levels,
-        "levelUnit": "bookings per second" if args.scenario == "hot-showtime" else "VUs",
+        "levelUnit": ("bookings per second" if args.scenario == "hot-showtime"
+                      else "requests per second" if args.scenario == "overload" else "VUs"),
         "repeats": args.repeats,
-        "warmupSeconds": 30 if args.scenario in ("movie-read", "booking", "stress-read", "hot-showtime") else 0,
-        "measureSeconds": (120 if args.scenario in ("movie-read", "booking", "hot-showtime")
+        "warmupSeconds": 30 if args.scenario in ("movie-read", "booking", "stress-read", "hot-showtime",
+                                                 "overload", "overload-spike") else 0,
+        "measureSeconds": (120 if args.scenario in ("movie-read", "booking", "hot-showtime", "overload")
+                           else "BEFORE + SPIKE + AFTER seconds" if args.scenario == "overload-spike"
                            else "STAGES x STAGE_SECONDS plus ramps" if args.scenario == "stress-read"
                            else "one iteration per VU"),
         "stressStages": os.environ.get("STAGES", "250,500,1000,1500,2000,3000") if args.scenario == "stress-read" else None,
@@ -410,7 +418,7 @@ def main():
         for repeat in range(1, args.repeats + 1):
             if level is None:
                 name = f"{args.scenario}-run{repeat}"
-            elif args.scenario == "hot-showtime":
+            elif args.scenario in ("hot-showtime", "overload"):
                 name = f"{args.scenario}-{level}rps-run{repeat}"
             else:
                 name = f"{args.scenario}-{level}vu-run{repeat}"
@@ -421,7 +429,8 @@ def main():
             deadlock_path = run_root / f"{name}-deadlocks.json"
             prometheus_path = run_root / f"{name}-prometheus.txt"
             env = os.environ.copy()
-            warmup_seconds = 30 if args.scenario in ("movie-read", "booking", "stress-read", "hot-showtime") else 0
+            warmup_seconds = 30 if args.scenario in ("movie-read", "booking", "stress-read", "hot-showtime",
+                                                     "overload", "overload-spike") else 0
             env.update({
                 "WARMUP_SECONDS": str(warmup_seconds),
                 "GIT_COMMIT": app_commit,
@@ -429,6 +438,10 @@ def main():
             })
             if args.scenario == "hot-showtime":
                 env.update({"RATE": str(level), "DURATION_SECONDS": "120"})
+            elif args.scenario == "overload":
+                env.update({"PROFILE": "steady", "RATE": str(level), "DURATION_SECONDS": "120"})
+            elif args.scenario == "overload-spike":
+                env["PROFILE"] = "spike"
             elif level is not None:
                 env.update({
                     "VUS": str(level),
@@ -437,7 +450,7 @@ def main():
             if args.scenario == "contention":
                 contention_index += 1
                 env["CONTENTION_RUN_INDEX"] = str(contention_index)
-            command = [args.k6, "run", "--quiet", "--include-system-env-vars", "--out", f"json={raw_path}", str(LOAD / f"{args.scenario}.js")]
+            command = [args.k6, "run", "--quiet", "--include-system-env-vars", "--out", f"json={raw_path}", str(LOAD / SCRIPT_FILES.get(args.scenario, f"{args.scenario}.js"))]
 
             table_rows_before = None
             if postgres_enabled and args.scenario == "hot-showtime":

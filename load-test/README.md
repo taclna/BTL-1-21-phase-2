@@ -111,6 +111,35 @@ Summary JSON có `result`: tốc độ đạt được (số POST 201 / giây), 
 
 Hủy mềm giữ lại dòng đã giải phóng, nên `booking_seats` tăng liên tục trong S2. Runner ghi số dòng trước và sau mỗi lượt vào `*-table-rows.json`; so p95 nửa đầu và nửa sau để biết latency có trôi theo kích thước bảng không.
 
+## Quá tải (S6, Pha 2)
+
+`overload.js` đo hành vi khi tải đọc vượt điểm bão hòa, dùng cho E3 (`docs/phase-2/ke-hoach.md` mục 7). Tỷ trọng request giống S5. `429` là phản hồi hợp lệ (limiter của E3 dùng nó để từ chối bớt tải), nên script tách ba loại: **accepted** (2xx), **rejected** (429) và **failed** (5xx, timeout, lỗi kết nối).
+
+Hai chế độ, chọn bằng `PROFILE`:
+
+| `PROFILE` | Hình dạng tải | Biến chính (mặc định) |
+|---|---|---|
+| `steady` | Warm-up ở `WARMUP_RATE` (300) rồi giữ `RATE` trong `DURATION_SECONDS` | `RATE` 1500, `DURATION_SECONDS` 120 |
+| `spike` | `BASE_RATE` trong `BEFORE_SECONDS`, vọt lên `SPIKE_RATE` trong `SPIKE_SECONDS`, rồi về `BASE_RATE` trong `AFTER_SECONDS` | 500 → 2000 → 500; 60 / 60 / 120 giây; cửa sổ `WINDOW_SECONDS` 10 |
+
+~~~bash
+export PROFILE=steady RATE=1500 MAX_VUS=1500
+k6 run --include-system-env-vars load-test/overload.js
+python load-test/run-baseline.py --scenario overload --levels 1500 2000 --api-pid "$API_PID" --database-pid "$DATABASE_PID"
+python load-test/run-baseline.py --scenario overload-spike --api-pid "$API_PID" --database-pid "$DATABASE_PID"
+~~~
+
+Summary JSON có `result.windows`: với mỗi cửa sổ (`steady`, hoặc `before`, `spike`, `after-0`, `after-10`…), gồm tốc độ thực gửi, **goodput** (2xx/giây), tỷ lệ rejected, tỷ lệ failed, tỷ lệ thiếu request, và p50/p95/p99 **chỉ tính trên request accepted**, để 429 trả nhanh không kéo p95 xuống. Với `spike` có thêm `recoverySeconds`: thời điểm sau spike mà từ đó mọi cửa sổ đều có p95 ≤ min(`READ_P95_MS`, `RECOVERY_FACTOR` × p95 trước spike) và không có request failed; `null` nếu chưa hồi phục trong `AFTER_SECONDS`.
+
+Với runner, `--scenario overload` nhận `--levels` là **req/s** (1–5000), mỗi mức warm-up 30 giây + đo 120 giây (`overload-1500rps-run1`...). `--scenario overload-spike` là một lần chạy đủ chu kỳ mỗi lượt (`overload-spike-run1`...), không dùng `--levels`. Đặt mức tải theo điểm bão hòa của S5 (1,5× và 2×). Nên seed `large` để cùng dataset với S5:
+
+~~~bash
+python load-test/run-matrix.py --app-ref phase-1-baseline --app-ref phase-2-ratelimit \
+  --scenario overload --levels 1500 2000 --seed-scope large --repeats 3 --database-pid "$DATABASE_PID"
+~~~
+
+Quá tải làm nhiều request chờ lâu, nên `MAX_VUS` cần đủ lớn (mặc định 1500); hết VU thì k6 bỏ iteration và `missingRate` tăng. Như S5, k6 không báo lỗi khi vượt SLO; kết luận nằm trong summary.
+
 ## Baseline lặp và tài nguyên trên Kaggle/Linux
 
 Commit code, seed script và k6 trước khi đo. Tạo fixture một lần với `VUS=50`; không seed lại giữa các lượt booking. Truyền PID tiến trình Java/PostgreSQL để runner lấy CPU/RSS của API, DB và chính k6:
