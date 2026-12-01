@@ -16,6 +16,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.cache.CacheManager;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -41,6 +42,7 @@ class MovieApiTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
     @Autowired JwtTokenService tokens;
+    @Autowired CacheManager cacheManager;
     @MockitoBean(name="jpaMovieRepository") MovieRepository repository;
     @MockitoBean(name="userRepositoryAdapter") UserRepository users;
     final Map<UUID,Movie> rows = new ConcurrentHashMap<>();
@@ -49,6 +51,8 @@ class MovieApiTest {
     @BeforeEach
     void setUp() {
         rows.clear();
+        // The Spring context (and its caches) is shared between tests, while the fake rows are reset here.
+        cacheManager.getCacheNames().forEach(name -> cacheManager.getCache(name).clear());
         admin = "Bearer " + tokens.issue(new AuthenticatedUser(UUID.randomUUID(),User.Role.ADMIN));
         when(repository.save(any(Movie.class))).thenAnswer(call -> { Movie movie=call.getArgument(0); rows.put(movie.getId(),movie); return movie; });
         when(repository.findUndeletedById(any(UUID.class))).thenAnswer(call -> visible(call.getArgument(0)));
