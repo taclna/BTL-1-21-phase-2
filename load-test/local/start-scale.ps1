@@ -1,16 +1,30 @@
 param(
-    [int]$TimeoutSeconds = 180
+    [int]$TimeoutSeconds = 240,
+    [switch]$Observability
 )
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 $composeFile = Join-Path $repoRoot 'compose.scale.yaml'
-$projectName = 'cinema-phase2-scale'
+$projectName = if ($env:SCALE_PROJECT_NAME) { $env:SCALE_PROJECT_NAME } else { 'cinema-phase2-scale' }
+$composeArguments = @('--project-name', $projectName, '--file', $composeFile)
+if ($Observability) {
+    $composeArguments += @('--file', (Join-Path $repoRoot 'compose.observability.yaml'))
+}
 
 function Invoke-ScaleCompose {
-    & docker compose --project-name $projectName --file $composeFile @args
-    if ($LASTEXITCODE -ne 0) {
-        throw "docker compose failed with exit code $LASTEXITCODE"
+    # Docker writes normal progress to stderr. Windows PowerShell 5.1 turns
+    # redirected stderr into error records; use the process exit code instead.
+    $previousErrorPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        & docker compose @composeArguments @args
+        $composeExitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previousErrorPreference
+    }
+    if ($composeExitCode -ne 0) {
+        throw "docker compose failed with exit code $composeExitCode"
     }
 }
 
@@ -48,7 +62,7 @@ Write-Host 'Starting nginx...'
 Invoke-ScaleCompose up --detach nginx
 Wait-Ready -Url "http://127.0.0.1:$nginxPort/nginx-health" -Name 'nginx'
 
-$redisReply = (& docker compose --project-name $projectName --file $composeFile exec -T redis redis-cli ping).Trim()
+$redisReply = (& docker compose @composeArguments exec -T redis redis-cli ping).Trim()
 if ($LASTEXITCODE -ne 0 -or $redisReply -ne 'PONG') {
     throw "Redis health check failed: $redisReply"
 }
@@ -58,4 +72,11 @@ Write-Host "  nginx: http://127.0.0.1:$nginxPort"
 Write-Host "  API 1: http://127.0.0.1:$api1Port"
 Write-Host "  API 2: http://127.0.0.1:$api2Port"
 Write-Host '  Redis: PONG'
+if ($Observability) {
+    Invoke-ScaleCompose up --detach --wait --wait-timeout $TimeoutSeconds prometheus grafana
+    $grafanaPort = if ($env:GRAFANA_PORT) { $env:GRAFANA_PORT } else { '3000' }
+    $prometheusPort = if ($env:PROMETHEUS_PORT) { $env:PROMETHEUS_PORT } else { '9090' }
+    Write-Host "  Grafana: http://127.0.0.1:$grafanaPort/d/cinema-phase2"
+    Write-Host "  Prometheus: http://127.0.0.1:$prometheusPort/targets"
+}
 Invoke-ScaleCompose ps

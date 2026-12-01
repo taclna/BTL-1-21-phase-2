@@ -1,0 +1,56 @@
+# Overlay: docker compose -p cinema-phase2-scale -f compose.scale.yaml -f compose.observability.yaml up -d --build
+services:
+  api1:
+    environment:
+      SPRING_PROFILES_ACTIVE: local,observability
+
+  api2:
+    environment:
+      SPRING_PROFILES_ACTIVE: local,observability
+
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./load-test/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - scale_prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    depends_on:
+      api1:
+        condition: service_healthy
+      api2:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  grafana:
+    image: grafana/grafana:11.6.0
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-cinema-local-1234}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./load-test/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./load-test/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - scale_grafana_data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  scale_prometheus_data:
+  scale_grafana_data:
