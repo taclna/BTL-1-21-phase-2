@@ -12,7 +12,9 @@ spring:
     # Fixed names: an undeclared cache fails fast, and hit ratios are exported from startup.
     cache-names: theater-schedules,theater-showtimes,movie-details,movie-lists
     caffeine:
-      spec: maximumSize=1000,expireAfterWrite=60s,recordStats
+      # maximumSize applies to each cache. The full large dataset has about 1,500 schedule keys
+      # (50 movies x 30 days) and 600 showtime snapshots; 5000 keeps them all without eviction.
+      spec: maximumSize=5000,expireAfterWrite=60s,recordStats
   flyway:
     enabled: true
   jpa:
