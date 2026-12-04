@@ -73,6 +73,16 @@ class RunMatrixTest(unittest.TestCase):
         self.assertIn("DROP SCHEMA IF EXISTS public CASCADE", command[-1])
         self.assertEqual("phase2-matrix", environment["PGAPPNAME"])
 
+    def test_overlap_uses_all_seed_scope_and_forwards_scenario_to_runner(self):
+        self.assertEqual("all", run_matrix.resolve_seed_scope("auto", "overlap"))
+        _parser, args = run_matrix.parse_args([
+            "--app-ref", "phase-1-baseline",
+            "--scenario", "overlap",
+            "--levels", "25", "50",
+        ])
+        self.assertEqual("overlap", args.scenario)
+        self.assertEqual([25, 50], args.levels)
+
 
 if __name__ == "__main__":
     unittest.main()

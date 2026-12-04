@@ -147,9 +147,10 @@ Commit code, seed script và k6 trước khi đo. Tạo fixture một lần vớ
 ~~~bash
 python load-test/run-baseline.py --scenario booking --api-pid "$API_PID" --database-pid "$DATABASE_PID"
 python load-test/run-baseline.py --scenario contention --api-pid "$API_PID" --database-pid "$DATABASE_PID"
+python load-test/run-baseline.py --scenario overlap --levels 25 50 --api-pid "$API_PID" --database-pid "$DATABASE_PID"
 ~~~
 
-Mặc định chạy 10/25/50 VU, ba lượt mỗi mức, warm-up 30 giây và đo 120 giây cho Movie/Booking. Contention là batch một lần/VU, dùng chín ghế fixture riêng. Kết quả raw k6, summary, log, CSV tài nguyên và `environment.json` được lưu trong `load-test/results/` (không commit raw result nếu có credential hoặc dữ liệu nhạy cảm).
+Mặc định chạy 10/25/50 VU, ba lượt mỗi mức: warm-up 30 giây và đo 120 giây cho Movie/Booking, không warm-up và đo 60 giây cho `overlap` (S4, có thể ghi đè thời lượng đo bằng `DURATION_SECONDS`). Contention là batch một lần/VU, dùng chín ghế fixture riêng. Kết quả raw k6, summary, log, CSV tài nguyên và `environment.json` được lưu trong `load-test/results/` (không commit raw result nếu có credential hoặc dữ liệu nhạy cảm).
 
 Ghi cùng commit, dataset, CPU/vCPU/quota, RAM, Java, PostgreSQL, k6, JVM flags, pool, thời lượng, warm-up và think time. Throughput lấy từ `measured_requests / 120`; lọc CPU/RSS theo timestamp phase `measure`, không lấy trung bình gồm warm-up. `summedRssMiB` có thể đếm trùng trang nhớ chia sẻ.
 

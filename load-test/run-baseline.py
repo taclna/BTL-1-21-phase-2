@@ -284,10 +284,71 @@ def sample_resources(k6_pid, api_pid, db_pid, writer, previous, previous_time, c
 # Scenarios that share a script with another profile.
 SCRIPT_FILES = {"overload-spike": "overload.js"}
 
+# Default measurement window (seconds) for continuous, single-stage scenarios.
+CONTINUOUS_DURATION_DEFAULTS = {
+    "movie-read": 120,
+    "booking": 120,
+    "hot-showtime": 120,
+    "overload": 120,
+    "overlap": 60,
+}
 
-def main():
+WARMUP_SCENARIOS = frozenset({
+    "movie-read",
+    "booking",
+    "stress-read",
+    "hot-showtime",
+    "overload",
+    "overload-spike",
+})
+
+
+def resolve_duration_seconds(scenario, environ=None):
+    """Return measurement duration in seconds for continuous scenarios, or None."""
+    default = CONTINUOUS_DURATION_DEFAULTS.get(scenario)
+    if default is None:
+        return None
+    env = os.environ if environ is None else environ
+    raw = env.get("DURATION_SECONDS")
+    if raw is None or raw.strip() == "":
+        return default
+    try:
+        value = int(raw)
+    except ValueError as error:
+        raise ValueError(f"DURATION_SECONDS must be a positive integer, got {raw!r}") from error
+    if value <= 0:
+        raise ValueError(f"DURATION_SECONDS must be positive, got {value}")
+    return value
+
+
+def build_k6_env(base_env, scenario, level, warmup_seconds, measure_seconds, app_commit, summary_path, contention_index=None):
+    """Build the environment dictionary passed to a single k6 invocation."""
+    env = dict(base_env)
+    env.update({
+        "WARMUP_SECONDS": str(warmup_seconds),
+        "GIT_COMMIT": app_commit,
+        "SUMMARY_PATH": str(summary_path),
+    })
+    if scenario == "hot-showtime":
+        env.update({"RATE": str(level), "DURATION_SECONDS": str(measure_seconds)})
+    elif scenario == "overload":
+        env.update({"PROFILE": "steady", "RATE": str(level), "DURATION_SECONDS": str(measure_seconds)})
+    elif scenario == "overload-spike":
+        env["PROFILE"] = "spike"
+    elif level is not None:
+        env["VUS"] = str(level)
+        if measure_seconds is not None:
+            env["DURATION_SECONDS"] = str(measure_seconds)
+        else:
+            env.pop("DURATION_SECONDS", None)
+    if scenario == "contention" and contention_index is not None:
+        env["CONTENTION_RUN_INDEX"] = str(contention_index)
+    return env
+
+
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scenario", choices=("movie-read", "booking", "contention", "stress-read", "hot-showtime", "overload", "overload-spike"),
+    parser.add_argument("--scenario", choices=("movie-read", "booking", "contention", "overlap", "stress-read", "hot-showtime", "overload", "overload-spike"),
                         default="booking")
     parser.add_argument("--app-ref", default=os.environ.get("APP_REF"),
                         help="application tag/branch being measured")
@@ -318,7 +379,16 @@ def main():
                         help="disable PostgreSQL activity/deadlock evidence")
     parser.add_argument("--skip-prometheus", action="store_true",
                         help="disable Prometheus evidence")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    return parser, args
+
+
+def main():
+    parser, args = parse_args()
+    try:
+        measure_seconds = resolve_duration_seconds(args.scenario)
+    except ValueError as error:
+        parser.error(str(error))
     if args.repeats < 3:
         parser.error("use at least three repeats")
     if args.scenario in ("hot-showtime", "overload"):
@@ -376,9 +446,8 @@ def main():
         "levelUnit": ("bookings per second" if args.scenario == "hot-showtime"
                       else "requests per second" if args.scenario == "overload" else "VUs"),
         "repeats": args.repeats,
-        "warmupSeconds": 30 if args.scenario in ("movie-read", "booking", "stress-read", "hot-showtime",
-                                                 "overload", "overload-spike") else 0,
-        "measureSeconds": (120 if args.scenario in ("movie-read", "booking", "hot-showtime", "overload")
+        "warmupSeconds": 30 if args.scenario in WARMUP_SCENARIOS else 0,
+        "measureSeconds": (measure_seconds if measure_seconds is not None
                            else "BEFORE + SPIKE + AFTER seconds" if args.scenario == "overload-spike"
                            else "STAGES x STAGE_SECONDS plus ramps" if args.scenario == "stress-read"
                            else "one iteration per VU"),
@@ -428,28 +497,19 @@ def main():
             postgres_path = run_root / f"{name}-postgres.csv"
             deadlock_path = run_root / f"{name}-deadlocks.json"
             prometheus_path = run_root / f"{name}-prometheus.txt"
-            env = os.environ.copy()
-            warmup_seconds = 30 if args.scenario in ("movie-read", "booking", "stress-read", "hot-showtime",
-                                                     "overload", "overload-spike") else 0
-            env.update({
-                "WARMUP_SECONDS": str(warmup_seconds),
-                "GIT_COMMIT": app_commit,
-                "SUMMARY_PATH": str(summary_path),
-            })
-            if args.scenario == "hot-showtime":
-                env.update({"RATE": str(level), "DURATION_SECONDS": "120"})
-            elif args.scenario == "overload":
-                env.update({"PROFILE": "steady", "RATE": str(level), "DURATION_SECONDS": "120"})
-            elif args.scenario == "overload-spike":
-                env["PROFILE"] = "spike"
-            elif level is not None:
-                env.update({
-                    "VUS": str(level),
-                    "DURATION_SECONDS": "120" if args.scenario in ("movie-read", "booking") else "1",
-                })
+            warmup_seconds = 30 if args.scenario in WARMUP_SCENARIOS else 0
             if args.scenario == "contention":
                 contention_index += 1
-                env["CONTENTION_RUN_INDEX"] = str(contention_index)
+            env = build_k6_env(
+                os.environ,
+                args.scenario,
+                level,
+                warmup_seconds,
+                measure_seconds,
+                app_commit,
+                summary_path,
+                contention_index=contention_index if args.scenario == "contention" else None,
+            )
             command = [args.k6, "run", "--quiet", "--include-system-env-vars", "--out", f"json={raw_path}", str(LOAD / SCRIPT_FILES.get(args.scenario, f"{args.scenario}.js"))]
 
             table_rows_before = None

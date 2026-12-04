@@ -257,14 +257,14 @@ def write_manifest(path, harness_commit, entries):
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
 
-def main():
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--app-ref", action="append", required=True,
                         help="application tag/branch; repeat for each variant")
     parser.add_argument("--repo-url", default=default_repo_url())
     parser.add_argument("--app-dir", type=pathlib.Path,
                         default=pathlib.Path(os.environ.get("APP_CHECKOUT", "/kaggle/working/cinema-app")))
-    parser.add_argument("--scenario", choices=("movie-read", "booking", "contention", "stress-read", "hot-showtime", "overload", "overload-spike"),
+    parser.add_argument("--scenario", choices=("movie-read", "booking", "contention", "overlap", "stress-read", "hot-showtime", "overload", "overload-spike"),
                         default="contention")
     parser.add_argument("--seed-scope", choices=("auto", "movie", "all", "large", "hot"), default="auto",
                         help="seed.mjs scope; auto = movie for movie-read, hot for hot-showtime, all otherwise. "
@@ -280,7 +280,11 @@ def main():
     parser.add_argument("--api-timeout", type=int, default=120)
     parser.add_argument("--skip-postgres", action="store_true")
     parser.add_argument("--skip-prometheus", action="store_true")
-    args = parser.parse_args()
+    return parser, parser.parse_args(argv)
+
+
+def main():
+    parser, args = parse_args()
 
     if not pathlib.Path("/proc/self/stat").exists():
         parser.error("run-matrix.py requires Linux/Kaggle")

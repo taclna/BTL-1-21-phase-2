@@ -101,12 +101,15 @@ export function cleanupUsers(users) {
 export function summary(name, result) {
     const metric = key => result.metrics[key] ? result.metrics[key].values : {};
     const sustained = name === 'movie-read' || name === 'booking';
+    const overlap = name === 'overlap';
+    const measureSeconds = sustained ? DURATION : overlap ? Number(__ENV.DURATION_SECONDS || 60) : null;
     const metadata = { script: name, measuredAt: new Date().toISOString(), baseUrl: BASE,
         gitCommit: __ENV.GIT_COMMIT || 'not recorded', vus: name === 'smoke' ? 1 : VUS, warmupSeconds: sustained ? WARMUP : 0,
-        durationSeconds: sustained ? DURATION : null, measuredThroughput: sustained ? (metric('measured_requests').count || 0) / DURATION : null,
+        durationSeconds: measureSeconds, measuredThroughput: measureSeconds ? (metric('measured_requests').count || 0) / measureSeconds : null,
         model: name === 'movie-read' ? 'closed loop; one Movie request per iteration; think time 100ms'
             : name === 'booking' ? 'closed loop; one business request per iteration; think time 100ms'
-                : 'functional or one-shot contention check',
+                : overlap ? 'closed loop; 2-4 overlapping seats per iteration in shuffled order; think time 100ms'
+                    : 'functional or one-shot contention check',
         resources: 'collect separately; not included in k6 metrics' };
     const files = { stdout: name + ': measured requests=' + (metric('measured_requests').count || 0) +
         ', GET p95=' + (metric('measured_read_latency')['p(95)'] || 0).toFixed(2) + 'ms' +

@@ -1,6 +1,6 @@
 param(
     [string]$K6 = 'k6',
-    [ValidateSet('movie-read','booking','contention')][string]$Scenario = 'movie-read',
+    [ValidateSet('movie-read','booking','contention','overlap')][string]$Scenario = 'movie-read',
     [int[]]$Levels = @(10,25,50),
     [int]$Repeats = 3,
     [int]$ApiProcessId = 0,
@@ -14,8 +14,24 @@ if ($Scenario -eq 'contention' -and $Levels.Count * $Repeats -gt 9) { throw 'Con
 $dirtySource = git status --porcelain --untracked-files=all -- src/main pom.xml load-test
 if ($dirtySource) { throw 'Commit the source and load scripts before recording a baseline, so the commit identifies what was measured.' }
 if ($Levels | Where-Object { $_ -lt 1 }) { throw 'VU levels must be positive.' }
-$env:WARMUP_SECONDS = '30'
-$env:DURATION_SECONDS = '120'
+$warmupSeconds = if ($Scenario -in @('movie-read','booking')) { 30 } else { 0 }
+$defaultDuration = if ($Scenario -in @('movie-read','booking')) { 120 } elseif ($Scenario -eq 'overlap') { 60 } else { $null }
+$measureSeconds = $null
+if ($null -ne $defaultDuration) {
+    if ([string]::IsNullOrWhiteSpace($env:DURATION_SECONDS)) {
+        $measureSeconds = $defaultDuration
+    } else {
+        $parsedDuration = 0
+        if (-not [int]::TryParse($env:DURATION_SECONDS, [ref]$parsedDuration) -or $parsedDuration -le 0) {
+            throw "DURATION_SECONDS must be a positive integer."
+        }
+        $measureSeconds = $parsedDuration
+    }
+    $env:DURATION_SECONDS = "$measureSeconds"
+} else {
+    Remove-Item Env:DURATION_SECONDS -ErrorAction SilentlyContinue
+}
+$env:WARMUP_SECONDS = "$warmupSeconds"
 $env:GIT_COMMIT = git rev-parse HEAD
 $runRoot = Join-Path (Get-Location).Path ('load-test/results/' + [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'))
 New-Item -ItemType Directory -Path $runRoot | Out-Null
@@ -51,7 +67,7 @@ if (-not $cpuName) { $cpuName = $env:PROCESSOR_IDENTIFIER }
 if (-not $cpuName) { $cpuName = 'unknown' }
 $environment = [ordered]@{collectedAt=[DateTime]::UtcNow.ToString('o');gitCommit=$env:GIT_COMMIT;
     cpu=$cpuName;logicalProcessors=[Environment]::ProcessorCount;ramGiB=[Math]::Round($memory.ullTotalPhys/1GB,2);
-    os=[Environment]::OSVersion.VersionString;scenario=$Scenario;warmupSeconds=30;measureSeconds=120;
+    os=[Environment]::OSVersion.VersionString;scenario=$Scenario;warmupSeconds=$warmupSeconds;measureSeconds=$(if ($null -ne $measureSeconds) { $measureSeconds } else { 'one iteration per VU' });
     apiProcessId=$ApiProcessId;databaseProcessIds=$DatabaseProcessIds;gitDirty=[bool](git status --porcelain --untracked-files=no)}
 $environment | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $runRoot 'environment.json') -Encoding UTF8
 foreach ($level in $Levels) {
