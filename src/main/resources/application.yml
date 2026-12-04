@@ -24,9 +24,14 @@ cinema:
   theater:
     enabled: true
   rate-limit:
-    # E3 (ADR-004). Placeholder limit until the CP2 saturation point is measured; then set it from that number.
+    # E3 (ADR-004), from the CP2 trial of phase A (S5, Kaggle 4 vCPU, docs/phase-2/ban-do-nut-that-a.md).
+    # Highest sustainable stage 1000 req/s had p95 26-31 ms, so about 1000 x 0.03 = 30 requests in flight
+    # (Little's law); throughput tops out at about 1170 req/s. 32 permits at 1170 req/s keep accepted requests
+    # near that 30 ms. A already breaks the SLO at 1250 req/s with 47-73 requests in flight, so 64 is too loose.
     enabled: true
-    max-concurrent-requests: 64
+    max-concurrent-requests: 32
+    # About two service times at the limit (32 / 1170 req/s = 27 ms). At 2x overload (2000 req/s) the waiting
+    # requests hold about (2000 - 1170) x 0.05 = 42 Tomcat threads, far below its 200, so the queue stays here.
     max-wait: 50ms
     retry-after: 1s
   jwt:
