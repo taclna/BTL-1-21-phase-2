@@ -142,6 +142,32 @@ class TheaterConcurrencyIntegrationTest {
     }
 
     @Test
+    void overlappingMultiSeatBookingsInOppositeOrdersDoNotDeadlock() throws Exception {
+        Showtime showtime = create(start);
+        List<UUID> seats = auditoriums.findSeats(room.id()).stream()
+                .map(Seat::id)
+                .sorted()
+                .toList();
+        assertThat(seats).hasSize(2);
+        long deadlocksBefore = deadlockCount();
+
+        List<String> outcomes = race(
+                () -> bookings.createBooking(user, showtime.id(), seats),
+                () -> bookings.createBooking(user, showtime.id(), List.of(seats.get(1), seats.get(0))));
+
+        assertThat(outcomes).containsExactlyInAnyOrder("OK", "SeatAlreadyBookedException");
+        assertThat(deadlockCount()).isEqualTo(deadlocksBefore);
+        assertThat(jdbc.queryForObject("""
+                select count(*) from booking_seats
+                where showtime_id = ? and released_at is null
+                """, Integer.class, showtime.id())).isEqualTo(2);
+        assertThat(jdbc.queryForObject("""
+                select count(*) from bookings
+                where showtime_id = ? and status = 'CONFIRMED'
+                """, Integer.class, showtime.id())).isEqualTo(1);
+    }
+
+    @Test
     void bookingAndCancellationCannotBothSucceed() throws Exception {
         Showtime showtime = create(start);
         UUID seat = auditoriums.findSeats(room.id()).getFirst().id();
@@ -180,6 +206,11 @@ class TheaterConcurrencyIntegrationTest {
 
     private Showtime create(Instant startsAt) {
         return showtimes.create(new CreateShowtimeCommand(movie, room.id(), startsAt, new BigDecimal("90000.00")));
+    }
+
+    private long deadlockCount() {
+        return jdbc.queryForObject(
+                "select deadlocks from pg_stat_database where datname = current_database()", Long.class);
     }
 
     private List<String> race(Callable<?> first, Callable<?> second) throws Exception {
