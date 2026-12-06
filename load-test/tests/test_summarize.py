@@ -1,4 +1,5 @@
 import csv
+import datetime as dt
 import importlib.util
 import json
 import pathlib
@@ -32,6 +33,52 @@ def k6_summary(throughput=None, read_p95=10, booking_p95=20, *, count=None, rate
     meta = {"measuredThroughput": throughput}
     meta.update(metadata or {})
     return {"metadata": meta, "summary": {"metrics": metrics}}
+
+
+def hot_showtime(rate, achieved, post_p95=100, *, halves=(90, 110), sustainable=True, conflicts=0,
+                 count=None, technical=0.0, unexpected=0):
+    """An S2 document as written by hot-showtime.js (metadata, result, summary)."""
+    document = k6_summary(count=count if count is not None else achieved * 240, booking_p95=post_p95,
+                          technical=technical, unexpected=unexpected,
+                          counters={"hot_iterations": rate * 120, "hot_bookings_created": achieved * 120,
+                                    "hot_seat_conflicts": conflicts})
+    document["metadata"] = {"script": "hot-showtime", "targetRate": rate, "durationSeconds": 120}
+    document["result"] = {
+        "targetRate": rate, "achievedRate": achieved, "bookingsCreated": achieved * 120,
+        "droppedIterations": 0, "missingRate": max(0, 1 - achieved / rate), "postP95Ms": post_p95,
+        "postP95FirstHalfMs": halves[0], "postP95SecondHalfMs": halves[1], "cancelP95Ms": 50,
+        "seatConflicts": conflicts, "technicalErrorRate": technical, "unexpectedStatuses": unexpected,
+        "sustainable": sustainable,
+    }
+    return document
+
+
+def overload_window(window, target, seconds, goodput, rejected=0.0, failed=0.0, p95=30.0):
+    return {"window": window, "targetRate": target, "seconds": seconds, "offeredRate": target, "goodput": goodput,
+            "rejectedRate": rejected, "failedRate": failed, "missingRate": 0,
+            "acceptedP50Ms": p95 / 3, "acceptedP95Ms": p95, "acceptedP99Ms": p95 * 2}
+
+
+def overload(windows, *, profile="steady", recovery=None, technical=0.0, unexpected=0, count=180000, metadata=None):
+    """An S6 document as written by overload.js; 429 is expected, so it is never unexpected."""
+    document = k6_summary(count=count, technical=technical, unexpected=unexpected, read_p95=5)
+    document["metadata"] = {"script": "overload", "profile": profile, "warmupSeconds": 30, **(metadata or {})}
+    document["result"] = {"profile": profile, "windows": windows, "droppedIterations": 0}
+    if profile == "spike":
+        document["result"].update({"recoveryLimitMs": 60, "recoverySeconds": recovery,
+                                   "recoveredWithinRun": recovery is not None})
+    return document
+
+
+def spike_windows(spike_goodput, spike_p95, after_p95):
+    """before 60 s, spike 60 s, then twelve 10 s windows after the spike."""
+    rows = [overload_window("before", 500, 60, 500, p95=30), overload_window("spike", 2000, 60, spike_goodput, p95=spike_p95)]
+    rows += [overload_window(f"after-{index * 10}", 500, 10, 500, p95=p95) for index, p95 in enumerate(after_p95)]
+    return rows
+
+
+def iso(moment):
+    return moment.isoformat()
 
 
 class Harness:
@@ -128,6 +175,210 @@ class SummarizeTest(unittest.TestCase):
         return [(row["session"], row["candidate_ref"], row["vus"], row["verdict"])
                 for row in output["comparison"] if row["metric"] == metric]
 
+    def measured(self, scenario, variants, measure_seconds=120, matrix="matrix-20261208-010000"):
+        """variants: {app_ref: {level: [documents]}}; level is '25rps', '50vu' or '' as run-baseline.py names runs."""
+        entries = []
+        for app_ref, levels in variants.items():
+            directory = self.harness.result_dir(app_ref, scenario, measure_seconds)
+            for level, documents in levels.items():
+                prefix = f"{scenario}-{level}" if level else scenario
+                for repeat, document in enumerate(documents, start=1):
+                    self.harness.run(directory, f"{prefix}-run{repeat}", document)
+            entries.append((app_ref, directory, "completed", None))
+        return self.harness.matrix(matrix, entries)
+
+    def comparison(self, output, metric):
+        return {(row["candidate_ref"], row["rate"]): row for row in output["comparison"] if row["metric"] == metric}
+
+    # ---- S2 hot-showtime and S6 overload (PR #18 scripts) ------------------------------------------
+
+    def test_rate_named_runs_keep_their_scenario_and_group_by_rate(self):
+        self.measured("hot-showtime", {"phase-1-baseline": {
+            "25rps": [hot_showtime(25, 25), hot_showtime(25, 24.9)], "50rps": [hot_showtime(50, 49)]}})
+        directory = self.harness.result_dir("phase-1-baseline", "overload")
+        self.harness.run(directory, "overload-1500rps-run1", overload([overload_window("steady", 1500, 120, 1100)]))
+
+        output = self.summarize()
+
+        groups = [(row["scenario"], row["vus"], row["rate"], row["runs"]) for row in output["summary"]]
+        self.assertEqual([("hot-showtime", "", "25", "2"), ("hot-showtime", "", "50", "1"),
+                          ("overload", "", "1500", "1")], groups)
+        report = (self.out / "report.md").read_text(encoding="utf-8")
+        self.assertIn("| hot-showtime | 25/s | 2 |", report)
+
+    def test_hot_showtime_reads_the_result_block(self):
+        self.measured("hot-showtime", {"phase-1-baseline": {
+            "25rps": [hot_showtime(25, 25, 80, halves=(70, 90)), hot_showtime(25, 24.8, 85), hot_showtime(25, 25, 90)],
+            "50rps": [hot_showtime(50, 50, 400), hot_showtime(50, 49.6, 600), hot_showtime(50, 44, 1500, sustainable=False)],
+            "75rps": [hot_showtime(75, 75, 300)] * 3,
+        }})
+
+        output = self.summarize()
+
+        run = next(row for row in output["runs"] if row["rate"] == "25" and row["repeat"] == "1")
+        self.assertEqual(("25", "70", "90", "50", "yes", "0"), (
+            run["bookings_per_s"], run["post_p95_first_half_ms"], run["post_p95_second_half_ms"],
+            run["cancel_p95_ms"], run["sustainable"], run["missing_rate"]))
+        group = next(row for row in output["summary"] if row["rate"] == "50")
+        self.assertEqual(("2/3", "49.6", ""), (group["sustainable_runs"], group["bookings_per_s_median"],
+                                                group["correctness_issue"]))
+        report = (self.out / "report.md").read_text(encoding="utf-8")
+        self.assertIn("## S2 hot-showtime (E1)", report)
+        self.assertIn("| `phase-1-baseline` | 50/s | 3 | 49.60 (44–50) | 600 (400–1500) |", report)
+        # 75/s held in every run, but 50/s did not, so the highest level that holds from the bottom up is 25/s.
+        self.assertIn("- `matrix-20261208-010000` `phase-1-baseline`: 25 booking/s", report)
+
+    def test_hot_showtime_compares_bookings_not_raw_requests(self):
+        self.measured("hot-showtime", {
+            "phase-1-baseline": {"100rps": [hot_showtime(100, value, 2000, sustainable=False) for value in (60, 62, 61)]},
+            "phase-2-seat-lock": {"100rps": [hot_showtime(100, value, 200) for value in (99, 100, 98)]},
+        })
+
+        output = self.summarize()
+
+        self.assertEqual("better", self.comparison(output, "bookings_per_s")[("phase-2-seat-lock", "100")]["verdict"])
+        self.assertEqual("better", self.comparison(output, "booking_p95_ms")[("phase-2-seat-lock", "100")]["verdict"])
+        self.assertEqual({}, self.comparison(output, "throughput_rps"), "S2 requests mix POST, DELETE and failures")
+
+    def test_hot_showtime_seat_conflict_is_a_correctness_issue(self):
+        self.measured("hot-showtime", {"phase-2-seat-lock": {"50rps": [hot_showtime(50, 50, conflicts=3, unexpected=3)]}})
+
+        issue = self.summarize()["runs"][0]["correctness_issue"]
+
+        self.assertIn("hot_seat_conflicts=3 (expected 0: each VU owns its seat)", issue)
+        self.assertIn("unexpected statuses other than 5xx/timeout=3", issue)
+
+    def test_timeouts_past_saturation_are_results_but_other_statuses_still_violate(self):
+        # 10000 measured requests with 2% 5xx/timeouts: 200 of them, all counted as unexpected and failed checks.
+        self.measured("stress-read", {"phase-1-baseline": {"": [
+            k6_summary(count=10000, technical=0.02, unexpected=200, checks=0.98),
+            k6_summary(count=10000, technical=0.02, unexpected=203, checks=0.97),
+        ]}}, measure_seconds="STAGES x STAGE_SECONDS plus ramps")
+        directory = self.harness.result_dir("phase-1-baseline", "booking", 120)
+        self.harness.run(directory, "booking-50vu-run1", k6_summary(50, technical=0.02, unexpected=200, checks=0.98))
+
+        output = self.summarize()
+
+        issues = {(row["scenario"], row["repeat"]): row["correctness_issue"] for row in output["runs"]}
+        self.assertEqual("", issues[("stress-read", "1")], "5xx/timeouts are the measured overload")
+        self.assertEqual("unexpected statuses other than 5xx/timeout=3", issues[("stress-read", "2")])
+        self.assertEqual("unexpected statuses; failed checks", issues[("booking", "1")], "closed-model rule unchanged")
+
+    def test_overload_compares_goodput_and_accepted_latency_not_raw_reads(self):
+        def steady(goodput, rejected, failed, p95, technical):
+            return overload([overload_window("steady", 2000, 120, goodput, rejected, failed, p95)],
+                            count=240000, technical=technical, unexpected=round(technical * 240000))
+
+        self.measured("overload", {
+            "phase-1-baseline": {"2000rps": [steady(900, 0, 0.3, 4000, 0.3), steady(950, 0, 0.25, 3500, 0.25),
+                                             steady(880, 0, 0.32, 4200, 0.32)]},
+            "phase-2-ratelimit": {"2000rps": [steady(1150, 0.42, 0, 31, 0), steady(1160, 0.41, 0, 29, 0),
+                                              steady(1140, 0.43, 0, 33, 0)]},
+        })
+
+        output = self.summarize()
+
+        verdicts = {row["metric"]: row["verdict"] for row in output["comparison"]}
+        self.assertEqual(("better", "better", "better", "higher"), (
+            verdicts["goodput_rps"], verdicts["accepted_p95_ms"], verdicts["failed_rate"], verdicts["rejected_rate"]))
+        self.assertNotIn("throughput_rps", verdicts, "429 answers would count as throughput")
+        self.assertNotIn("read_p95_ms", verdicts, "fast 429 answers would lower the GET p95")
+        base = next(row for row in output["summary"] if row["app_ref"] == "phase-1-baseline")
+        self.assertEqual(("", "900", "0.3"), (base["correctness_issue"], base["goodput_rps_median"],
+                                              base["failed_rate_median"]))
+        report = (self.out / "report.md").read_text(encoding="utf-8")
+        self.assertIn("| `phase-2-ratelimit` | 2000/s | 3 | 2000 | 1150 (1140–1160) | 42% (41–43) | 0% | 31 (29–33) "
+                      "| - | ok |", report)
+
+    def test_spike_that_never_recovers_counts_the_whole_after_period(self):
+        slow = [3000] * 12
+        fast = [200] + [30] * 11
+        self.measured("overload-spike", {
+            "phase-1-baseline": {"": [overload(spike_windows(700, 5000, slow), profile="spike")] * 3},
+            "phase-2-ratelimit": {"": [overload(spike_windows(1150, 40, fast), profile="spike", recovery=10)] * 3},
+        }, measure_seconds="BEFORE + SPIKE + AFTER seconds")
+
+        output = self.summarize()
+
+        groups = {row["app_ref"]: row for row in output["summary"]}
+        self.assertEqual(("120", "0/3", "700"), (groups["phase-1-baseline"]["recovery_seconds_median"],
+                         groups["phase-1-baseline"]["recovered_runs"], groups["phase-1-baseline"]["goodput_rps_median"]))
+        self.assertEqual(("10", "3/3"), (groups["phase-2-ratelimit"]["recovery_seconds_median"],
+                                         groups["phase-2-ratelimit"]["recovered_runs"]))
+        verdicts = {row["metric"]: row["verdict"] for row in output["comparison"]}
+        self.assertEqual("better", verdicts["recovery_seconds"])
+        windows = [row for row in output["windows"] if row["app_ref"] == "phase-2-ratelimit" and row["repeat"] == "1"]
+        self.assertEqual(["before", "spike", "after-0", "after-10"], [row["window"] for row in windows[:4]])
+        self.assertEqual("200", windows[2]["accepted_p95_ms"])
+        report = (self.out / "report.md").read_text(encoding="utf-8")
+        self.assertIn("| spike | 3 | ", report)
+        self.assertIn("| 120 (hồi phục 0/3 lượt) |", report)
+
+    # ---- CPU per S5 stage and per S6 window ---------------------------------------------------------
+
+    @staticmethod
+    def timeline(start, delay, phases, seconds):
+        """Resource samples every second from k6 start; phases: [(from s, to s, api CPU)] after start + delay."""
+        rows = []
+        for second in range(seconds + 1):
+            moment = start + dt.timedelta(seconds=second)
+            # The sample at `second` covers (second - 1, second]; give it the CPU of that interval.
+            api = next((cpu for begin, end, cpu in phases if begin < second - delay <= end), 5)
+            rows.append([iso(moment), "api", "True", "1", str(api), "300"])
+            rows.append([iso(moment), "database", "True", "1", str(api / 10), "100"])
+            rows.append([iso(moment), "k6", "True", "1", "7", "200"])
+        return rows
+
+    def test_cpu_per_stage_uses_only_samples_inside_each_stage(self):
+        start = dt.datetime(2026, 12, 8, 10, 0, tzinfo=dt.timezone.utc)
+        delay = 3   # VU init and setup(): not recorded anywhere
+        # warm-up 30 s, stage 500 for 60 s, ramp 10 s, stage 1000 for 60 s; the measure phase starts at 30 + delay.
+        phases = [(0, 30, 10), (30, 90, 20), (90, 100, 50), (100, 160, 40)]
+        document = k6_summary(metadata={
+            "stages": [500, 1000], "stageSeconds": 60, "rampSeconds": 10, "warmupSeconds": 30,
+            # handleSummary ran 2 s after the measure phase ended, so the delay could be up to 5 s.
+            "measuredAt": iso(start + dt.timedelta(seconds=30 + 130 + delay + 2)).replace("+00:00", "Z")})
+        document["stages"] = [{"targetRate": 500, "achievedRate": 500, "p95Ms": 12, "sustainable": True},
+                              {"targetRate": 1000, "achievedRate": 990, "p95Ms": 300, "sustainable": True}]
+        directory = self.harness.result_dir("phase-1-baseline", "stress-read", "STAGES x STAGE_SECONDS plus ramps")
+        self.harness.run(directory, "stress-read-run1", document,
+                         resources=self.timeline(start, delay, phases, 30 + 130 + delay + 2))
+
+        stages = self.summarize()["stages"]
+
+        self.assertEqual([("500", "20", "2", "7", "29", "55"), ("1000", "40", "4", "7", "51", "55")],
+                         [(row["target_rate"], row["cpu_api_avg_pct"], row["cpu_database_avg_pct"],
+                           row["cpu_k6_avg_pct"], row["cpu_total_avg_pct"], row["cpu_seconds"]) for row in stages])
+        report = (self.out / "report.md").read_text(encoding="utf-8")
+        self.assertIn("| `phase-1-baseline` | 1000 | 1 | 990 | 300 | 1/1 | 40 | 4 | 7 | 51 | 55 |", report)
+
+    def test_cpu_per_stage_is_left_empty_without_a_safe_window(self):
+        start = dt.datetime(2026, 12, 8, 10, 0, tzinfo=dt.timezone.utc)
+        for repeat, measured_at in ((1, None), (2, iso(start + dt.timedelta(seconds=80)))):  # missing; before the planned end
+            document = k6_summary(metadata={"stages": [500], "stageSeconds": 60, "rampSeconds": 0,
+                                            "warmupSeconds": 30, "measuredAt": measured_at})
+            document["stages"] = [{"targetRate": 500, "achievedRate": 500, "p95Ms": 12, "sustainable": True}]
+            directory = self.harness.result_dir("phase-1-baseline", "stress-read", "x")
+            self.harness.run(directory, f"stress-read-run{repeat}", document,
+                             resources=self.timeline(start, 0, [(0, 100, 20)], 100))
+
+        stages = self.summarize()["stages"]
+
+        self.assertEqual([None, None], [row.get("cpu_api_avg_pct") for row in stages])
+
+    def test_cpu_per_overload_window(self):
+        start = dt.datetime(2026, 12, 8, 10, 0, tzinfo=dt.timezone.utc)
+        phases = [(0, 30, 10), (30, 90, 30), (90, 150, 80)] + [(150 + i * 10, 160 + i * 10, 30) for i in range(12)]
+        document = overload(spike_windows(1150, 40, [30] * 12), profile="spike", recovery=0,
+                            metadata={"measuredAt": iso(start + dt.timedelta(seconds=30 + 240 + 1))})
+        directory = self.harness.result_dir("phase-2-ratelimit", "overload-spike", "x")
+        self.harness.run(directory, "overload-spike-run1", document, resources=self.timeline(start, 0, phases, 271))
+
+        windows = {row["window"]: row for row in self.summarize()["windows"]}
+
+        self.assertEqual(("30", "80", "30"), (windows["before"]["cpu_api_avg_pct"], windows["spike"]["cpu_api_avg_pct"],
+                                              windows["after-110"]["cpu_api_avg_pct"]))
+
     # ---- P1: matrix layout ------------------------------------------------------------------------
 
     def test_matrix_folder_finds_result_directories_next_to_it(self):
@@ -171,6 +422,26 @@ class SummarizeTest(unittest.TestCase):
         report = (self.out / "report.md").read_text(encoding="utf-8")
         self.assertIn("## Phiên bản đo không hoàn tất", report)
         self.assertIn("`phase-2-share-lock` | failed | Command ... returned non-zero exit status 99.", report)
+
+    def test_failed_matrix_entry_with_its_result_directory_keeps_the_numbers(self):
+        # A runner that keeps measuring after k6 exits non-zero (e.g. exit 99 on a failed threshold) still points
+        # at the result directory; the runs are summarized and the entry is still listed as not completed.
+        directories = {}
+        for app_ref, deadlocks in (("phase-1-baseline", 0), ("phase-2-share-lock", 2)):
+            directories[app_ref] = self.harness.result_dir(app_ref, "overlap", 60)
+            for repeat in (1, 2, 3):
+                self.harness.run(directories[app_ref], f"overlap-25vu-run{repeat}", k6_summary(count=6000),
+                                 deadlocks=deadlocks)
+        self.harness.matrix("matrix-20261208-010000", [
+            ("phase-1-baseline", directories["phase-1-baseline"], "completed", None),
+            ("phase-2-share-lock", directories["phase-2-share-lock"], "failed", "k6 exit status 99")])
+
+        output = self.summarize()
+
+        self.assertEqual({"phase-1-baseline", "phase-2-share-lock"}, {row["app_ref"] for row in output["runs"]})
+        self.assertEqual("rejected: correctness", self.verdicts(output)[0][3])
+        report = (self.out / "report.md").read_text(encoding="utf-8")
+        self.assertIn("`phase-2-share-lock` | failed | k6 exit status 99 |", report)
 
     # ---- P1: correctness before speed --------------------------------------------------------------
 
@@ -468,6 +739,26 @@ class SummarizeTest(unittest.TestCase):
         chart = "chart-matrix-20261208-010000-booking-throughput_rps.png"
         self.assertTrue((self.out / chart).exists())
         self.assertIn(chart, (self.out / "report.md").read_text(encoding="utf-8"))
+
+    def test_rate_stage_and_spike_charts_are_drawn(self):
+        try:
+            import matplotlib  # noqa: F401
+        except ImportError:
+            self.skipTest("matplotlib not installed")
+        self.measured("hot-showtime", {"phase-1-baseline": {"25rps": [hot_showtime(25, 25)], "50rps": [hot_showtime(50, 45)]}})
+        self.measured("overload-spike", {"phase-1-baseline": {"": [overload(spike_windows(700, 900, [300] * 12),
+                                                                            profile="spike")]}},
+                      matrix="matrix-20261208-020000")
+        stress = k6_summary()
+        stress["stages"] = [{"targetRate": 500, "achievedRate": 500, "p95Ms": 12, "sustainable": True}]
+        self.measured("stress-read", {"phase-1-baseline": {"": [stress]}}, matrix="matrix-20261208-030000")
+
+        summarize.main([str(self.harness.results), "--out", str(self.out)])
+
+        for chart in ("chart-matrix-20261208-010000-hot-showtime-bookings_per_s.png",
+                      "chart-matrix-20261208-020000-overload-spike-windows.png",
+                      "chart-matrix-20261208-030000-stress-read-stages.png"):
+            self.assertTrue((self.out / chart).exists(), chart)
 
     def test_empty_input_fails_with_a_clear_message(self):
         with self.assertRaises(SystemExit) as failure:
