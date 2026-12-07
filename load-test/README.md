@@ -200,7 +200,7 @@ python load-test/run-matrix.py \
 
 Đây là cấu hình xác nhận nhanh, không phải số liệu chính thức. Khi đo chính thức, dùng dataset và mức tải đã chốt trong kế hoạch. Script chỉ cho phép reset PostgreSQL ở host local và database có tên bắt đầu bằng `cinema_load`; checkout ứng dụng có thay đổi tracked cũng bị từ chối để tránh mất dữ liệu.
 
-Mỗi `environment.json` ghi `appRef`, `appGitCommit` và `harnessGitCommit`. Manifest `load-test/results/matrix-*/matrix.json` liên kết từng phiên bản với thư mục evidence và log API tương ứng. Notebook `cinema-kaggle-cpu.ipynb` cài môi trường rồi gọi đúng quy trình này.
+Mỗi `environment.json` ghi `appRef`, `appGitCommit` và `harnessGitCommit`. Manifest `load-test/results/matrix-*/matrix.json` liên kết từng phiên bản với thư mục evidence và log API tương ứng. Notebook `cinema-kaggle-cpu.ipynb` cài môi trường rồi gọi đúng quy trình này. Chọn thí nghiệm bằng biến `EXPERIMENT` ở ô code đầu (`e1`, `e1-reverse`, `e2`, `e3`, `e7` hoặc `e1-quick`).
 
 `--seed-scope` chọn dataset: `auto` (mặc định, `movie` cho movie-read và `all` cho các kịch bản khác), `movie`, `all` hoặc `large`. Với `large`, chỉnh kích thước bằng các biến `LARGE_*` ở mục S7; manifest ghi thêm `seed.largeStats` cho từng phiên bản. S5 chạy qua matrix như sau (chỉnh `STAGES` theo bậc cần đo):
 
