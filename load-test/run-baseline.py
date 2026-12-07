@@ -483,6 +483,7 @@ def main():
     (run_root / "environment.json").write_text(json.dumps(metadata, indent=2) + "\n")
 
     contention_index = 0
+    failed_runs = []
     for level in args.levels:
         for repeat in range(1, args.repeats + 1):
             if level is None:
@@ -599,9 +600,13 @@ def main():
                               "after": read_table_rows(args.psql, postgres_env, args.monitor_timeout)}
                 (run_root / f"{name}-table-rows.json").write_text(json.dumps(table_rows, indent=2) + "\n", encoding="utf-8")
             if code:
-                raise SystemExit(f"k6 failed for {name}; inspect logs in {run_root}")
+                failed_runs.append(f"{name} (exit {code})")
+                print(f"k6 failed for {name}; continuing; inspect logs in {run_root}", flush=True)
+                continue
             print(f"Completed {name}", flush=True)
     print(f"Results: {run_root}")
+    if failed_runs:
+        raise SystemExit(f"k6 failed for {', '.join(failed_runs)}; inspect logs in {run_root}")
 
 
 if __name__ == "__main__":

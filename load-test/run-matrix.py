@@ -241,11 +241,11 @@ def run_measurement(args, env, app_ref, app_commit, api_pid):
         command.append("--skip-postgres")
     if args.skip_prometheus:
         command.append("--skip-prometheus")
-    run(command, cwd=HARNESS_ROOT, env=env)
+    result = subprocess.run(command, cwd=HARNESS_ROOT, env=env, check=False)
     created = sorted(result_directories() - before)
     if len(created) != 1:
         raise RuntimeError(f"expected one runner result directory, found: {created}")
-    return created[0]
+    return created[0], result.returncode
 
 
 def write_manifest(path, harness_commit, entries):
@@ -367,11 +367,15 @@ def main():
             )
             entry["seed"] = seed_evidence(seed_scope)
             write_manifest(manifest_path, harness_commit, entries)
-            result_dir = run_measurement(
+            result_dir, exit_code = run_measurement(
                 args, measurement_env, app_ref, app_commit, process.pid,
             )
-            entry["status"] = "completed"
             entry["resultDirectory"] = str(result_dir.relative_to(HARNESS_ROOT))
+            if exit_code:
+                entry["status"] = "failed"
+                entry["error"] = f"measurement exited with status {exit_code}; inspect {result_dir}"
+            else:
+                entry["status"] = "completed"
         except Exception as error:
             entry["status"] = "failed"
             entry["error"] = str(error)
@@ -383,6 +387,8 @@ def main():
             write_manifest(manifest_path, harness_commit, entries)
 
     print(f"Matrix results: {matrix_root}")
+    if any(entry["status"] == "failed" for entry in entries):
+        raise SystemExit("one or more application measurements failed; inspect the matrix manifest")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,9 @@
 import importlib.util
+import json
 import pathlib
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest import mock
 
 
@@ -82,6 +84,72 @@ class RunMatrixTest(unittest.TestCase):
         ])
         self.assertEqual("overlap", args.scenario)
         self.assertEqual([25, 50], args.levels)
+
+    @mock.patch.object(run_matrix, "result_directories")
+    @mock.patch.object(run_matrix.subprocess, "run")
+    def test_failed_measurement_keeps_its_result_directory(self, run_command, directories):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            result_dir = pathlib.Path(temporary_directory) / "results"
+            directories.side_effect = [set(), {result_dir}]
+            run_command.return_value.returncode = 99
+            args = SimpleNamespace(
+                scenario="overlap", levels=[25], repeats=3,
+                database_pid=123, skip_postgres=False, skip_prometheus=False,
+            )
+
+            self.assertEqual(
+                (result_dir, 99),
+                run_matrix.run_measurement(args, {}, "phase-2-share-lock", "commit", 456),
+            )
+
+    def test_failed_variant_is_recorded_and_next_variant_runs(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = pathlib.Path(temporary_directory)
+            results = root / "load-test" / "results"
+            app_dir = root / "app"
+            results.mkdir(parents=True)
+            first = results / "first"
+            second = results / "second"
+            first.mkdir()
+            second.mkdir()
+            args = SimpleNamespace(
+                app_ref=["phase-2-share-lock", "phase-2-seat-lock"],
+                repo_url="unused", app_dir=app_dir, scenario="overlap",
+                seed_scope="auto", levels=[25], repeats=3, database_pid=123,
+                psql="psql", port=8080, movie_count=10, deleted_count=1,
+                api_timeout=1,
+            )
+            process = mock.Mock(pid=456)
+            process.poll.return_value = 0
+            path_exists = pathlib.Path.exists
+
+            with mock.patch.object(run_matrix, "HARNESS_ROOT", root), \
+                    mock.patch.object(run_matrix, "RESULTS_ROOT", results), \
+                    mock.patch.object(run_matrix, "parse_args", return_value=(mock.Mock(), args)), \
+                    mock.patch.object(pathlib.Path, "exists", autospec=True,
+                                      side_effect=lambda path: str(path) == "/proc/self/stat" or path_exists(path)), \
+                    mock.patch.object(run_matrix, "git_value", side_effect=["", "harness-commit"]), \
+                    mock.patch.object(run_matrix, "ensure_app_checkout"), \
+                    mock.patch.object(run_matrix, "checkout_ref", return_value="app-commit"), \
+                    mock.patch.object(run_matrix, "reset_test_schema"), \
+                    mock.patch.object(run_matrix, "build_application", return_value=root / "app.jar"), \
+                    mock.patch.object(run_matrix.subprocess, "Popen", return_value=process), \
+                    mock.patch.object(run_matrix, "wait_for_api"), \
+                    mock.patch.object(run_matrix, "seed_application", return_value={}), \
+                    mock.patch.object(run_matrix, "seed_evidence", return_value={}), \
+                    mock.patch.object(run_matrix, "run_measurement",
+                                      side_effect=[(first, 99), (second, 0)]) as measure:
+                with self.assertRaisesRegex(SystemExit, "measurements failed"):
+                    run_matrix.main()
+
+            self.assertEqual(2, measure.call_count)
+            manifest = next(results.glob("matrix-*/matrix.json"))
+            entries = json.loads(manifest.read_text(encoding="utf-8"))["applications"]
+            self.assertEqual(["failed", "completed"], [entry["status"] for entry in entries])
+            self.assertEqual(
+                [str(first.relative_to(root)), str(second.relative_to(root))],
+                [entry["resultDirectory"] for entry in entries],
+            )
 
 
 if __name__ == "__main__":
