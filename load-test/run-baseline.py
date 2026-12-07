@@ -282,7 +282,7 @@ def sample_resources(k6_pid, api_pid, db_pid, writer, previous, previous_time, c
 
 
 # Scenarios that share a script with another profile.
-SCRIPT_FILES = {"overload-spike": "overload.js"}
+SCRIPT_FILES = {"overload-spike": "overload.js", "admin-bookings-read": "bookings-read.js"}
 
 # Default measurement window (seconds) for continuous, single-stage scenarios.
 CONTINUOUS_DURATION_DEFAULTS = {
@@ -291,6 +291,8 @@ CONTINUOUS_DURATION_DEFAULTS = {
     "hot-showtime": 120,
     "overload": 120,
     "overlap": 60,
+    "bookings-read": 120,
+    "admin-bookings-read": 120,
 }
 
 WARMUP_SCENARIOS = frozenset({
@@ -300,6 +302,8 @@ WARMUP_SCENARIOS = frozenset({
     "hot-showtime",
     "overload",
     "overload-spike",
+    "bookings-read",
+    "admin-bookings-read",
 })
 
 
@@ -341,6 +345,8 @@ def build_k6_env(base_env, scenario, level, warmup_seconds, measure_seconds, app
             env["DURATION_SECONDS"] = str(measure_seconds)
         else:
             env.pop("DURATION_SECONDS", None)
+    if scenario in ("bookings-read", "admin-bookings-read"):
+        env["TARGET"] = "admin" if scenario == "admin-bookings-read" else "user"
     if scenario == "contention" and contention_index is not None:
         env["CONTENTION_RUN_INDEX"] = str(contention_index)
     return env
@@ -348,7 +354,8 @@ def build_k6_env(base_env, scenario, level, warmup_seconds, measure_seconds, app
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scenario", choices=("movie-read", "booking", "contention", "overlap", "stress-read", "hot-showtime", "overload", "overload-spike"),
+    parser.add_argument("--scenario", choices=("movie-read", "booking", "contention", "overlap", "stress-read", "hot-showtime", "overload", "overload-spike",
+                                               "bookings-read", "admin-bookings-read"),
                         default="booking")
     parser.add_argument("--app-ref", default=os.environ.get("APP_REF"),
                         help="application tag/branch being measured")

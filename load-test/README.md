@@ -140,6 +140,22 @@ python load-test/run-matrix.py --app-ref phase-1-baseline --app-ref phase-2-rate
 
 Quá tải làm nhiều request chờ lâu, nên `MAX_VUS` cần đủ lớn (mặc định 1500); hết VU thì k6 bỏ iteration và `missingRate` tăng. Như S5, k6 không báo lỗi khi vượt SLO; kết luận nằm trong summary.
 
+## Danh sách booking (E4, Pha 2)
+
+`bookings-read.js` đo danh sách booking có phân trang trên dataset `large`, dùng để so `phase-1-baseline` với `phase-2-query` (`docs/phase-2/ke-hoach.md` mục 8). Closed model như `movie-read.js`, think time 100 ms, chỉ đọc. Runner có hai kịch bản, đo riêng để thời gian sort và đếm toàn bảng của Admin không che chi phí N+1:
+
+| `--scenario` | Endpoint | Trang được đọc |
+|---|---|---|
+| `bookings-read` | `GET /api/v1/bookings`, mỗi request chọn ngẫu nhiên một trong các `heavyUsers` (200–500 booking) | Mọi trang của user đó |
+| `admin-bookings-read` | `GET /api/v1/admin/bookings`, cần `ADMIN_USERNAME`/`ADMIN_PASSWORD` hoặc `ADMIN_TOKEN` | `ADMIN_PAGES` trang đầu (mặc định 10) |
+
+~~~bash
+python load-test/run-matrix.py --app-ref phase-1-baseline --app-ref phase-2-query \
+  --scenario bookings-read --levels 10 25 50 --repeats 3 --database-pid "$DATABASE_PID"
+~~~
+
+`--seed-scope auto` tự chọn `large`. `PAGE_SIZE` (1–100, mặc định 20) quyết định số query của bản N+1: mỗi booking trong trang thêm một query lấy ghế. Mỗi response được kiểm tra đúng số phần tử và đúng `meta`, nên không chạy kịch bản có ghi song song. `target`, `pageSize` và `adminPages` được ghi trong `metadata` của summary.
+
 ## Baseline lặp và tài nguyên trên Kaggle/Linux
 
 Commit code, seed script và k6 trước khi đo. Tạo fixture một lần với `VUS=50`; không seed lại giữa các lượt booking. Truyền PID tiến trình Java/PostgreSQL để runner lấy CPU/RSS của API, DB và chính k6:
@@ -200,7 +216,7 @@ python load-test/run-matrix.py \
 
 Đây là cấu hình xác nhận nhanh, không phải số liệu chính thức. Khi đo chính thức, dùng dataset và mức tải đã chốt trong kế hoạch. Script chỉ cho phép reset PostgreSQL ở host local và database có tên bắt đầu bằng `cinema_load`; checkout ứng dụng có thay đổi tracked cũng bị từ chối để tránh mất dữ liệu.
 
-Mỗi `environment.json` ghi `appRef`, `appGitCommit` và `harnessGitCommit`. Manifest `load-test/results/matrix-*/matrix.json` liên kết từng phiên bản với thư mục evidence và log API tương ứng. Notebook `cinema-kaggle-cpu.ipynb` cài môi trường rồi gọi đúng quy trình này. Chọn thí nghiệm bằng biến `EXPERIMENT` ở ô code đầu (`e1`, `e1-reverse`, `e2`, `e3`, `e7` hoặc `e1-quick`).
+Mỗi `environment.json` ghi `appRef`, `appGitCommit` và `harnessGitCommit`. Manifest `load-test/results/matrix-*/matrix.json` liên kết từng phiên bản với thư mục evidence và log API tương ứng. Notebook `cinema-kaggle-cpu.ipynb` cài môi trường rồi gọi đúng quy trình này. Chọn thí nghiệm bằng biến `EXPERIMENT` ở ô code đầu (`e1`, `e1-reverse`, `e2`, `e3`, `e4`, `e7` hoặc `e1-quick`).
 
 `--seed-scope` chọn dataset: `auto` (mặc định, `movie` cho movie-read và `all` cho các kịch bản khác), `movie`, `all` hoặc `large`. Với `large`, chỉnh kích thước bằng các biến `LARGE_*` ở mục S7; manifest ghi thêm `seed.largeStats` cho từng phiên bản. S5 chạy qua matrix như sau (chỉnh `STAGES` theo bậc cần đo):
 

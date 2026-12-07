@@ -23,6 +23,7 @@ import urllib.request
 HARNESS_ROOT = pathlib.Path(__file__).resolve().parent.parent
 LOAD_ROOT = HARNESS_ROOT / "load-test"
 RESULTS_ROOT = LOAD_ROOT / "results"
+BOOKINGS_READ_SCENARIOS = ("bookings-read", "admin-bookings-read")
 LOCAL_DATABASE_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
 
@@ -186,6 +187,8 @@ def resolve_seed_scope(seed_scope, scenario):
         return seed_scope
     if scenario == "hot-showtime":
         return "hot"
+    if scenario in BOOKINGS_READ_SCENARIOS:
+        return "large"
     return "movie" if scenario == "movie-read" else "all"
 
 
@@ -264,10 +267,12 @@ def parse_args(argv=None):
     parser.add_argument("--repo-url", default=default_repo_url())
     parser.add_argument("--app-dir", type=pathlib.Path,
                         default=pathlib.Path(os.environ.get("APP_CHECKOUT", "/kaggle/working/cinema-app")))
-    parser.add_argument("--scenario", choices=("movie-read", "booking", "contention", "overlap", "stress-read", "hot-showtime", "overload", "overload-spike"),
+    parser.add_argument("--scenario", choices=("movie-read", "booking", "contention", "overlap", "stress-read", "hot-showtime", "overload", "overload-spike",
+                                               "bookings-read", "admin-bookings-read"),
                         default="contention")
     parser.add_argument("--seed-scope", choices=("auto", "movie", "all", "large", "hot"), default="auto",
-                        help="seed.mjs scope; auto = movie for movie-read, hot for hot-showtime, all otherwise. "
+                        help="seed.mjs scope; auto = movie for movie-read, hot for hot-showtime, "
+                             "large for (admin-)bookings-read, all otherwise. "
                              "Use large for E4/S5 (tune with LARGE_* environment variables)")
     parser.add_argument("--levels", type=int, nargs="+", default=(2,))
     parser.add_argument("--repeats", type=int, default=3)
@@ -295,6 +300,8 @@ def main():
         parser.error(f"{args.scenario} needs showtimes; use --seed-scope all or large")
     if args.scenario == "hot-showtime" and seed_scope != "hot":
         parser.error("hot-showtime needs --seed-scope hot (or auto)")
+    if args.scenario in BOOKINGS_READ_SCENARIOS and seed_scope != "large":
+        parser.error(f"{args.scenario} needs --seed-scope large (or auto)")
     if args.scenario in ("hot-showtime", "overload"):
         if any(level < 1 or level > 5000 for level in args.levels):
             parser.error(f"{args.scenario} levels are rates from 1 to 5000 per second")

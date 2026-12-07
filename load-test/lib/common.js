@@ -98,9 +98,10 @@ export function cleanupUsers(users) {
         }
     }
 }
-export function summary(name, result) {
+export function summary(name, result, extraMetadata = {}) {
     const metric = key => result.metrics[key] ? result.metrics[key].values : {};
-    const sustained = name === 'movie-read' || name === 'booking';
+    const bookingsRead = name === 'bookings-read' || name === 'admin-bookings-read';
+    const sustained = name === 'movie-read' || name === 'booking' || bookingsRead;
     const overlap = name === 'overlap';
     const measureSeconds = sustained ? DURATION : overlap ? Number(__ENV.DURATION_SECONDS || 60) : null;
     const metadata = { script: name, measuredAt: new Date().toISOString(), baseUrl: BASE,
@@ -108,9 +109,11 @@ export function summary(name, result) {
         durationSeconds: measureSeconds, measuredThroughput: measureSeconds ? (metric('measured_requests').count || 0) / measureSeconds : null,
         model: name === 'movie-read' ? 'closed loop; one Movie request per iteration; think time 100ms'
             : name === 'booking' ? 'closed loop; one business request per iteration; think time 100ms'
+                : bookingsRead ? 'closed loop; one booking list page per iteration; think time 100ms'
                 : overlap ? 'closed loop; 2-4 overlapping seats per iteration in shuffled order; think time 100ms'
                     : 'functional or one-shot contention check',
         resources: 'collect separately; not included in k6 metrics' };
+    Object.assign(metadata, extraMetadata);
     const files = { stdout: name + ': measured requests=' + (metric('measured_requests').count || 0) +
         ', GET p95=' + (metric('measured_read_latency')['p(95)'] || 0).toFixed(2) + 'ms' +
         ', booking p95=' + (metric('measured_booking_latency')['p(95)'] || 0).toFixed(2) + 'ms' +
