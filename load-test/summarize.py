@@ -877,7 +877,7 @@ def write_report(path, summary, comparison, context):
     problems = [(session, entry) for session, entry in context["matrix_entries"] if entry.get("status") != "completed"]
     if problems:
         lines += ["", "## Phiên bản đo không hoàn tất", "",
-                  "Các phiên bản này không có số liệu trong bảng; xem log của runner trước khi kết luận.", "",
+                  "Các lượt có summary vẫn nằm trong bảng; xem log của runner và các cột lỗi trước khi kết luận.", "",
                   "| Phiên | Phiên bản | Trạng thái | Lỗi |", "|---|---|---|---|"]
         for session, entry in problems:
             lines.append(f"| `{session}` | `{entry.get('appRef')}` | {entry.get('status')} | {escape(entry.get('error', '-'))} |")
