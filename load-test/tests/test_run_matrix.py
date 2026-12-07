@@ -75,6 +75,12 @@ class RunMatrixTest(unittest.TestCase):
         self.assertIn("DROP SCHEMA IF EXISTS public CASCADE", command[-1])
         self.assertEqual("phase2-matrix", environment["PGAPPNAME"])
 
+    def test_bookings_read_scenarios_use_the_large_seed(self):
+        for scenario in ("bookings-read", "admin-bookings-read"):
+            self.assertEqual("large", run_matrix.resolve_seed_scope("auto", scenario))
+            _parser, args = run_matrix.parse_args(["--app-ref", "phase-2-query", "--scenario", scenario])
+            self.assertEqual(scenario, args.scenario)
+
     def test_overlap_uses_all_seed_scope_and_forwards_scenario_to_runner(self):
         self.assertEqual("all", run_matrix.resolve_seed_scope("auto", "overlap"))
         _parser, args = run_matrix.parse_args([
