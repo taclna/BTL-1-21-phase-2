@@ -23,6 +23,18 @@ class RunBaselineTest(unittest.TestCase):
         for scenario in ("contention", "stress-read", "overload-spike"):
             self.assertIsNone(run_baseline.resolve_duration_seconds(scenario, {}), scenario)
 
+    def test_bookings_read_scenarios_share_a_script_and_differ_by_target(self):
+        for scenario, target in (("bookings-read", "user"), ("admin-bookings-read", "admin")):
+            _parser, args = run_baseline.parse_args(["--scenario", scenario, "--levels", "50"])
+            self.assertEqual(scenario, args.scenario)
+            self.assertEqual(120, run_baseline.resolve_duration_seconds(scenario, {}))
+            self.assertIn(scenario, run_baseline.WARMUP_SCENARIOS)
+            script = run_baseline.SCRIPT_FILES.get(scenario, f"{scenario}.js")
+            self.assertTrue((MODULE_PATH.parent / script).is_file(), script)
+            env = run_baseline.build_k6_env(
+                {"TARGET": "stale"}, scenario, 50, 30, 120, "deadbeef", pathlib.Path("summary.json"))
+            self.assertEqual((target, "50", "120"), (env["TARGET"], env["VUS"], env["DURATION_SECONDS"]))
+
     def test_resolve_duration_seconds_respects_env_override_and_rejects_invalid(self):
         self.assertEqual(15, run_baseline.resolve_duration_seconds("overlap", {"DURATION_SECONDS": "15"}))
         self.assertEqual(45, run_baseline.resolve_duration_seconds("booking", {"DURATION_SECONDS": "45"}))
