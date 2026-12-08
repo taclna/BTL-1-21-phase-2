@@ -4,6 +4,7 @@ import com.example.cinema.modules.booking.business.Booking;
 import com.example.cinema.modules.booking.business.BookingPage;
 import com.example.cinema.modules.booking.business.BookingRepository;
 import com.example.cinema.modules.booking.business.BookingStatus;
+import com.example.cinema.modules.booking.business.SeatAlreadyBookedException;
 import com.example.cinema.modules.booking.business.bookingSeat;
 
 import java.time.Instant;
@@ -20,6 +21,14 @@ class FakeBookingRepository implements BookingRepository {
 
     @Override
     public Booking save(Booking booking) {
+        if (booking.getStatus() == BookingStatus.CONFIRMED) {
+            for (bookingSeat seat : booking.getSeats()) {
+                if (activeBookingBySeat.containsKey(new SeatKey(booking.getShowtimeId(), seat.getSeatId()))) {
+                    throw new SeatAlreadyBookedException();
+                }
+            }
+        }
+
         Booking previousBooking = bookingsById.put(booking.getBookingId(), booking);
         if (previousBooking != null) {
             removeActiveSeats(previousBooking);
@@ -91,11 +100,6 @@ class FakeBookingRepository implements BookingRepository {
     public boolean existsByBookingCode(String bookingCode) {
         return bookingsById.values().stream()
                 .anyMatch(booking -> Objects.equals(booking.getBookingCode(), bookingCode));
-    }
-
-    @Override
-    public boolean existsByShowtimeIdAndSeatId(UUID showtimeId, UUID seatId) {
-        return activeBookingBySeat.containsKey(new SeatKey(showtimeId, seatId));
     }
 
     @Override

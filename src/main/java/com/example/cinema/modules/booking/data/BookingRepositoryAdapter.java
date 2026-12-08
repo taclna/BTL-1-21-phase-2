@@ -6,9 +6,12 @@ import com.example.cinema.modules.booking.business.BookingStatus;
 import com.example.cinema.modules.booking.business.SeatAlreadyBookedException;
 import com.example.cinema.modules.booking.business.bookingSeat;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -45,6 +48,7 @@ class BookingRepositoryAdapter implements BookingRepository {
                     .map(seat -> new BookingSeatEntity(
                             UUID.randomUUID(), booking.getBookingId(), booking.getShowtimeId(),
                             seat.getSeatId(), seat.getPrice(), null))
+                    .sorted(Comparator.comparing(BookingSeatEntity::getSeatId))
                     .toList();
             bookingSeatJpaRepository.saveAllAndFlush(seatEntities);
             return booking;
@@ -78,9 +82,7 @@ class BookingRepositoryAdapter implements BookingRepository {
 
     @Override
     public List<Booking> findAllByUserId(UUID userId) {
-        return bookingJpaRepository.findAllByUserIdOrderByCreatedAtDesc(userId).stream()
-                .map(this::toBooking)
-                .toList();
+        return toBookings(bookingJpaRepository.findAllByUserIdOrderByCreatedAtDesc(userId));
     }
 
     @Override
@@ -92,7 +94,7 @@ class BookingRepositoryAdapter implements BookingRepository {
         Page<BookingEntity> result =
                 bookingJpaRepository.findAllByUserId(userId, request);
         return new com.example.cinema.modules.booking.business.BookingPage(
-                result.getContent().stream().map(this::toBooking).toList(),
+                toBookings(result.getContent()),
                 result.getTotalElements());
     }
 
@@ -102,18 +104,13 @@ class BookingRepositoryAdapter implements BookingRepository {
                 Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
         Page<BookingEntity> result = bookingJpaRepository.findAll(request);
         return new com.example.cinema.modules.booking.business.BookingPage(
-                result.getContent().stream().map(this::toBooking).toList(),
+                toBookings(result.getContent()),
                 result.getTotalElements());
     }
 
     @Override
     public boolean existsByBookingCode(String bookingCode) {
         return bookingJpaRepository.existsByBookingCode(bookingCode);
-    }
-
-    @Override
-    public boolean existsByShowtimeIdAndSeatId(UUID showtimeId, UUID seatId) {
-        return bookingSeatJpaRepository.existsByShowtimeIdAndSeatIdAndReleasedAtIsNull(showtimeId, seatId);
     }
 
     @Override
@@ -138,11 +135,36 @@ class BookingRepositoryAdapter implements BookingRepository {
 
     private Booking toBooking(BookingEntity entity) {
         List<bookingSeat> seats = bookingSeatJpaRepository.findAllByBookingId(entity.getId()).stream()
-                .map(seat -> new bookingSeat(seat.getSeatId(), seat.getPrice()))
+                .map(BookingRepositoryAdapter::toBookingSeat)
                 .toList();
+        return toBooking(entity, seats);
+    }
+
+    private List<Booking> toBookings(List<BookingEntity> entities) {
+        if (entities.isEmpty()) {
+            return List.of();
+        }
+
+        Map<UUID, List<bookingSeat>> seatsByBookingId =
+                bookingSeatJpaRepository.findAllByBookingIdIn(
+                                entities.stream().map(BookingEntity::getId).toList())
+                        .stream()
+                        .collect(Collectors.groupingBy(
+                                BookingSeatEntity::getBookingId,
+                                Collectors.mapping(BookingRepositoryAdapter::toBookingSeat, Collectors.toList())));
+        return entities.stream()
+                .map(entity -> toBooking(entity, seatsByBookingId.getOrDefault(entity.getId(), List.of())))
+                .toList();
+    }
+
+    private Booking toBooking(BookingEntity entity, List<bookingSeat> seats) {
         return new Booking(entity.getId(), entity.getBookingCode(), entity.getUserId(), entity.getShowtimeId(), seats,
                 entity.getTotalAmount(), entity.getCreatedAt(), entity.getPaymentStatus(),
                 entity.getStatus(), entity.getCancelledAt());
+    }
+
+    private static bookingSeat toBookingSeat(BookingSeatEntity seat) {
+        return new bookingSeat(seat.getSeatId(), seat.getPrice());
     }
 
     private static boolean isConstraint(Throwable failure, String constraintName) {
