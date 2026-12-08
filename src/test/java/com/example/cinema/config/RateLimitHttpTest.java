@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.example.cinema.modules.booking.business.BookingIdempotencyRepository;
 import com.example.cinema.modules.booking.business.BookingRepository;
 import com.example.cinema.modules.identity.business.UserRepository;
 import com.example.cinema.modules.movie.business.MovieModuleApi;
@@ -61,6 +62,7 @@ class RateLimitHttpTest {
     @MockitoBean(name = "seatRepositoryAdapter") SeatRepository seats;
     @MockitoBean(name = "showtimeRepositoryAdapter") ShowtimeRepository showtimes;
     @MockitoBean(name = "bookingRepositoryAdapter") BookingRepository bookings;
+    @MockitoBean(name = "bookingIdempotencyRepositoryAdapter") BookingIdempotencyRepository idempotency;
     @MockitoBean MovieModuleApi movies;
 
     private final ExecutorService executor = Executors.newCachedThreadPool();
