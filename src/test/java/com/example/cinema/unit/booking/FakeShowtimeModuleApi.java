@@ -12,6 +12,16 @@ class FakeShowtimeModuleApi implements ShowtimeModuleApi {
 
     private ShowtimeSnapshot showtimeSnapshot;
     private List<SeatSnapshot> seats = List.of();
+    private int exclusiveLockCalls;
+    private int sharedLockCalls;
+
+    int getExclusiveLockCalls() {
+        return exclusiveLockCalls;
+    }
+
+    int getSharedLockCalls() {
+        return sharedLockCalls;
+    }
 
     void setShowtimeSnapshot(ShowtimeSnapshot showtimeSnapshot) {
         this.showtimeSnapshot = showtimeSnapshot;
@@ -34,11 +44,13 @@ class FakeShowtimeModuleApi implements ShowtimeModuleApi {
 
     @Override
     public ShowtimeSnapshot lockShowtimeForBooking(UUID showtimeId) {
+        exclusiveLockCalls++;
         return getShowtimeSnapshot(showtimeId);
     }
 
     @Override
     public ShowtimeSnapshot lockShowtimeShareForBooking(UUID showtimeId) {
+        sharedLockCalls++;
         return getShowtimeSnapshot(showtimeId);
     }
 

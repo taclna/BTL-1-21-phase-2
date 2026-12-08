@@ -15,7 +15,6 @@ public interface BookingRepository {
     BookingPage findAllByUserId(UUID userId, int page, int pageSize);
     BookingPage findAll(int page, int pageSize);
     boolean existsByBookingCode(String bookingCode);
-    boolean existsByShowtimeIdAndSeatId(UUID showtimeId, UUID seatId);
     boolean existsConfirmedByShowtimeId(UUID showtimeId);
     List<UUID> findBookedSeatIds(UUID showtimeId);
     void cancelById(UUID bookingId, Instant cancelledAt);

@@ -6,6 +6,7 @@ import com.example.cinema.modules.booking.business.BookingStatus;
 import com.example.cinema.modules.booking.business.SeatAlreadyBookedException;
 import com.example.cinema.modules.booking.business.bookingSeat;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -45,6 +46,7 @@ class BookingRepositoryAdapter implements BookingRepository {
                     .map(seat -> new BookingSeatEntity(
                             UUID.randomUUID(), booking.getBookingId(), booking.getShowtimeId(),
                             seat.getSeatId(), seat.getPrice(), null))
+                    .sorted(Comparator.comparing(BookingSeatEntity::getSeatId))
                     .toList();
             bookingSeatJpaRepository.saveAllAndFlush(seatEntities);
             return booking;
@@ -109,11 +111,6 @@ class BookingRepositoryAdapter implements BookingRepository {
     @Override
     public boolean existsByBookingCode(String bookingCode) {
         return bookingJpaRepository.existsByBookingCode(bookingCode);
-    }
-
-    @Override
-    public boolean existsByShowtimeIdAndSeatId(UUID showtimeId, UUID seatId) {
-        return bookingSeatJpaRepository.existsByShowtimeIdAndSeatIdAndReleasedAtIsNull(showtimeId, seatId);
     }
 
     @Override

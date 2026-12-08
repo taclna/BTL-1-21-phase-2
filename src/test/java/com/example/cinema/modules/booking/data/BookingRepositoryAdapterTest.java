@@ -7,13 +7,16 @@ import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.StreamSupport;
 import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class BookingRepositoryAdapterTest {
@@ -39,6 +42,26 @@ class BookingRepositoryAdapterTest {
 
         assertThatThrownBy(() -> adapter.save(booking()))
                 .isSameAs(failure);
+    }
+
+    @Test
+    void persistsSeatsInAscendingSeatIdOrder() {
+        UUID firstSeatId = UUID.fromString("00000000-0000-0000-0000-000000000001");
+        UUID secondSeatId = UUID.fromString("00000000-0000-0000-0000-000000000002");
+        Booking booking = new Booking(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                List.of(
+                        new bookingSeat(secondSeatId, new BigDecimal("90000.00")),
+                        new bookingSeat(firstSeatId, new BigDecimal("90000.00"))),
+                new BigDecimal("180000.00"));
+
+        adapter.save(booking);
+
+        verify(bookingSeatJpaRepository).saveAllAndFlush(argThat(entities ->
+                StreamSupport.stream(entities.spliterator(), false)
+                        .map(BookingSeatEntity::getSeatId).toList()
+                        .equals(List.of(firstSeatId, secondSeatId))));
     }
 
     private static DataIntegrityViolationException constraintFailure(String constraintName) {
