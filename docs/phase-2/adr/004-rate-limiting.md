@@ -22,7 +22,7 @@ Dùng phương án 2 với **32 request đồng thời**, chờ tối đa **50 m
 
 Con số 32 đến từ lượt thử CP2 của phương án A: ở mức bền vững 1000 req/s, p95 khoảng 30 ms, tức khoảng 30 request đang xử lý cùng lúc. Cách tính đầy đủ nằm trong `application.yml`.
 
-Số liệu (trung vị 3 lượt, mỗi cặp so với baseline cùng phiên, chi tiết ở [kết quả mục 5](../ket-qua.md#5-e3-rate-limiting) và [mục 8](../ket-qua.md#8-bản-ghép-phase-2-final)):
+Số liệu (trung vị 3 lượt, mỗi cặp so với baseline cùng phiên, chi tiết ở [kết quả mục 5](../ket-qua.md#5-e3-rate-limiting) và [mục 9](../ket-qua.md#9-bản-ghép-phase-2-final)):
 
 | Tải S6 | Bản | Request thành công/s | p95 request được nhận (ms) | 429 |
 |---|---|---|---|---|

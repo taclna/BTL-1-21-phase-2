@@ -1290,6 +1290,227 @@
         }
       ]
     },
+    "e5": {
+      "sourceArchive": "cinema-phase2-matrix-results.zip",
+      "archiveBytes": 653472236,
+      "archiveSha256": "4680c31497385664053314c1184afd222c1fe2a253b4aed2450fd87e3a09521b",
+      "sessions": [
+        {
+          "session": "matrix-20261209-093847",
+          "harnessGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+          "runConfig": {
+            "experiment": "e5",
+            "args": [
+              "--scenario",
+              "booking",
+              "--repeats",
+              "3",
+              "--levels",
+              "50"
+            ],
+            "env": {
+              "MANAGEMENT_PROMETHEUS_METRICS_EXPORT_ENABLED": "true"
+            }
+          },
+          "applications": [
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T09:40:24.603843+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "booking",
+              "levels": [
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261209-094804",
+          "harnessGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+          "runConfig": {
+            "experiment": "e5",
+            "args": [
+              "--scenario",
+              "booking",
+              "--repeats",
+              "3",
+              "--levels",
+              "50",
+              "--skip-prometheus"
+            ],
+            "env": {
+              "MANAGEMENT_PROMETHEUS_METRICS_EXPORT_ENABLED": "false"
+            }
+          },
+          "applications": [
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T09:49:21.821828+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "booking",
+              "levels": [
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261209-095701",
+          "harnessGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+          "runConfig": {
+            "experiment": "e5",
+            "args": [
+              "--scenario",
+              "stress-read",
+              "--repeats",
+              "3",
+              "--seed-scope",
+              "large",
+              "--skip-prometheus"
+            ],
+            "env": {
+              "STAGES": "500,750,1000,1250,1500,2000,2500",
+              "STAGE_SECONDS": "60",
+              "RAMP_SECONDS": "10",
+              "CINEMA_RATELIMIT_ENABLED": "false",
+              "MANAGEMENT_PROMETHEUS_METRICS_EXPORT_ENABLED": "false"
+            }
+          },
+          "applications": [
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T10:01:43.574538+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "stress-read",
+              "levels": [
+                null
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": "STAGES x STAGE_SECONDS plus ramps",
+              "stressStages": "500,750,1000,1250,1500,2000,2500",
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261209-102827",
+          "harnessGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+          "runConfig": {
+            "experiment": "e5",
+            "args": [
+              "--scenario",
+              "stress-read",
+              "--repeats",
+              "3",
+              "--seed-scope",
+              "large"
+            ],
+            "env": {
+              "STAGES": "500,750,1000,1250,1500,2000,2500",
+              "STAGE_SECONDS": "60",
+              "RAMP_SECONDS": "10",
+              "CINEMA_RATELIMIT_ENABLED": "false",
+              "MANAGEMENT_PROMETHEUS_METRICS_EXPORT_ENABLED": "true"
+            }
+          },
+          "applications": [
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T10:33:20.865588+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "stress-read",
+              "levels": [
+                null
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": "STAGES x STAGE_SECONDS plus ramps",
+              "stressStages": "500,750,1000,1250,1500,2000,2500",
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            }
+          ]
+        }
+      ]
+    },
     "e7": {
       "sourceArchive": "cinema-phase2-matrix-results.zip",
       "archiveBytes": 144762682,
