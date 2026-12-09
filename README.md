@@ -195,6 +195,20 @@ Kết quả áp dụng cho điều kiện tải đã đo; chưa xác định t�
 
 [CSV 18 lượt](docs/phase-1/performance/kaggle-cpu-2026-10-29-summary.csv) · [Môi trường và ngưỡng từng lượt](docs/phase-1/performance/kaggle-cpu-2026-10-29-evidence.json) · [Notebook](load-test/cinema-kaggle-cpu.ipynb) · [Hướng dẫn chạy k6](load-test/README.md)
 
+### Kết quả Pha 2
+
+Bản `phase-2-final` so với `phase-1-baseline`, đo cùng phiên Kaggle ngày 8/12/2026, trung vị 3 lượt:
+
+| Kịch bản | Chỉ số | Pha 1 | Pha 2 |
+|---|---|---:|---:|
+| Tải hỗn hợp, 50 VU | GET p95 (ms) | 12,4 | 4,2 |
+| Tải hỗn hợp, 50 VU | POST booking p95 (ms) | 21,9 | 14,3 |
+| Tải đọc tăng dần, rate limit tắt | Tải bền vững tối đa (req/s) | 750 | 1500 |
+| Quá tải 2000 req/s, rate limit bật | Request thành công/giây | 814 | 1446 |
+| Quá tải 2000 req/s, rate limit bật | p95 request được nhận (ms) | 1237 | 179 |
+
+Ở dòng quá tải, bản Pha 2 từ chối 19% request bằng `429`. Xem [kết quả từng thí nghiệm, đánh đổi và phần chưa đo](docs/phase-2/ket-qua.md).
+
 ## 8. Demo Pha 2: hai instance và Grafana
 
 ```powershell
@@ -213,4 +227,4 @@ Xem [hướng dẫn compose, cấu hình và dashboard](docs/phase-2/demo-scale-
 
 - [Đặc tả hệ thống](docs/phase-1/SPEC.md)
 - [Quyết định kiến trúc modular monolith](docs/phase-1/adr/001-modular-monolith-3-tier.md)
-- Pha 2: [kế hoạch](docs/phase-2/ke-hoach.md) · [phân công 5 tuần](docs/phase-2/work_plan.md) · [E1 tranh ghế](docs/phase-2/e1-tranh-ghe.md) · ADR [002](docs/phase-2/adr/002-kiem-soat-tranh-ghe.md), [003](docs/phase-2/adr/003-cache-doc.md), [004](docs/phase-2/adr/004-rate-limiting.md), [005](docs/phase-2/adr/005-mo-rong-ngang.md), [006](docs/phase-2/adr/006-idempotency-booking.md)
+- Pha 2: [kết quả đo](docs/phase-2/ket-qua.md) · [kế hoạch](docs/phase-2/ke-hoach.md) · [phân công 5 tuần](docs/phase-2/work_plan.md) · [E1 tranh ghế](docs/phase-2/e1-tranh-ghe.md) · ADR [002](docs/phase-2/adr/002-kiem-soat-tranh-ghe.md), [003](docs/phase-2/adr/003-cache-doc.md), [004](docs/phase-2/adr/004-rate-limiting.md), [005](docs/phase-2/adr/005-mo-rong-ngang.md), [006](docs/phase-2/adr/006-idempotency-booking.md)
