@@ -13,6 +13,7 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -25,6 +26,58 @@ LOAD_ROOT = HARNESS_ROOT / "load-test"
 RESULTS_ROOT = LOAD_ROOT / "results"
 BOOKINGS_READ_SCENARIOS = ("bookings-read", "admin-bookings-read")
 LOCAL_DATABASE_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
+# E6: nginx in front of one or more pinned API instances. Every instance count goes through the
+# same proxy so its overhead is identical. max_fails=0 and proxy_next_upstream off keep an instance
+# in rotation under overload and never resend a request, so errors are measured, not hidden.
+NGINX_CONF = """worker_processes 1;
+pid {runtime}/nginx.pid;
+error_log {runtime}/error.log notice;
+
+events {{
+    worker_connections 4096;
+}}
+
+http {{
+    server_tokens off;
+    access_log off;
+    client_body_temp_path {runtime}/client;
+    proxy_temp_path {runtime}/proxy;
+
+    upstream cinema_api {{
+{servers}
+        keepalive 64;
+    }}
+
+    server {{
+        listen 127.0.0.1:{port};
+
+        location = /nginx-health {{
+            default_type text/plain;
+            return 200 "ok\\n";
+        }}
+
+        location = /actuator {{
+            return 404;
+        }}
+
+        location ^~ /actuator/ {{
+            return 404;
+        }}
+
+        location / {{
+            proxy_pass http://cinema_api;
+            proxy_http_version 1.1;
+            proxy_set_header Connection "";
+            proxy_set_header Host $host;
+            proxy_connect_timeout 3s;
+            proxy_read_timeout 30s;
+            proxy_send_timeout 30s;
+            proxy_next_upstream off;
+        }}
+    }}
+}}
+"""
 
 
 def run(command, *, cwd=None, env=None, capture=False):
@@ -182,6 +235,71 @@ def stop_process(process):
         process.wait()
 
 
+def instance_port(port, index):
+    """Instances listen on port+1, port+2, ...; nginx keeps the public port."""
+    return port + 1 + index
+
+
+def write_nginx_config(runtime, port, upstream_ports):
+    for path in (runtime, runtime / "client", runtime / "proxy"):
+        path.mkdir(parents=True, exist_ok=True)
+    # Run as root, nginx workers switch to an unprivileged user that must still write temp files.
+    for path in (runtime / "client", runtime / "proxy"):
+        path.chmod(0o777)
+    servers = "\n".join(f"        server 127.0.0.1:{upstream} max_fails=0;" for upstream in upstream_ports)
+    config = runtime / "nginx.conf"
+    config.write_text(NGINX_CONF.format(runtime=runtime, port=port, servers=servers), encoding="utf-8")
+    return config
+
+
+def start_nginx(args, runtime, upstream_ports, log_stream):
+    config = write_nginx_config(runtime, args.port, upstream_ports)
+    prefix = str(runtime) + "/"
+    run([args.nginx, "-t", "-p", prefix, "-c", str(config)])
+    process = subprocess.Popen(
+        ["taskset", "-c", args.nginx_cpu, args.nginx, "-p", prefix, "-c", str(config), "-g", "daemon off;"],
+        stdout=log_stream,
+        stderr=subprocess.STDOUT,
+    )
+    health = f"http://127.0.0.1:{args.port}/nginx-health"
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline and process.poll() is None:
+        try:
+            with urllib.request.urlopen(health, timeout=2) as response:
+                if response.status == 200:
+                    return process
+        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError):
+            pass
+        time.sleep(0.25)
+    stop_process(process)
+    raise RuntimeError(f"nginx did not answer at {health}; see {runtime / 'error.log'}")
+
+
+def pin_database(cpus, database_pid):
+    """Pins the PostgreSQL postmaster and its current children; later backends inherit the mask."""
+    pids = [database_pid]
+    for entry in pathlib.Path("/proc").iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            stat = (entry / "stat").read_text()
+            if int(stat[stat.rfind(")") + 2:].split()[1]) == database_pid:
+                pids.append(int(entry.name))
+        except (OSError, ValueError, IndexError):
+            continue
+    for pid in pids:
+        subprocess.run(["sudo", "-n", "taskset", "-a", "-cp", cpus, str(pid)],
+                       check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return len(pids)
+
+
+def cpu_topology():
+    try:
+        return run(["lscpu", "-e"], capture=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+
+
 def resolve_seed_scope(seed_scope, scenario):
     if seed_scope != "auto":
         return seed_scope
@@ -227,15 +345,21 @@ def result_directories():
     }
 
 
-def run_measurement(args, env, app_ref, app_commit, api_pid):
+def run_measurement(args, env, app_ref, app_commit, api_pids):
     before = result_directories()
+    # With --instances, k6 and the samplers stay on their own cores (children inherit the mask).
+    if isinstance(api_pids, int):
+        api_pids = [api_pids]
+    instances = getattr(args, "instances", 0)
+    pin = ["taskset", "-c", args.k6_cpus] if instances and args.k6_cpus else []
     command = [
+        *pin,
         sys.executable,
         str(LOAD_ROOT / "run-baseline.py"),
         "--scenario", args.scenario,
         "--levels", *(str(level) for level in args.levels),
         "--repeats", str(args.repeats),
-        "--api-pid", str(api_pid),
+        "--api-pid", *(str(pid) for pid in api_pids),
         "--database-pid", str(args.database_pid),
         "--app-ref", app_ref,
         "--app-commit", app_commit,
@@ -285,6 +409,17 @@ def parse_args(argv=None):
     parser.add_argument("--api-timeout", type=int, default=120)
     parser.add_argument("--skip-postgres", action="store_true")
     parser.add_argument("--skip-prometheus", action="store_true")
+    parser.add_argument("--instances", type=int, default=0,
+                        help="E6: run this many API instances behind nginx on --port; "
+                             "0 (default) runs one API directly on --port")
+    parser.add_argument("--api-cpus", nargs="+", default=["0", "1"],
+                        help="taskset CPU list for each instance, in order (with --instances)")
+    parser.add_argument("--nginx-cpu", default="3")
+    parser.add_argument("--k6-cpus", default="2,3",
+                        help="taskset CPU list for the runner and k6 (with --instances); empty to leave unpinned")
+    parser.add_argument("--database-cpus", default=None,
+                        help="taskset CPU list for PostgreSQL (with --instances); needs passwordless sudo")
+    parser.add_argument("--nginx", default=os.environ.get("NGINX", "nginx"))
     return parser, parser.parse_args(argv)
 
 
@@ -311,6 +446,13 @@ def main():
         parser.error("use movie-count > deleted-count >= 0")
     if not args.database_pid:
         parser.error("set DATABASE_PID or pass --database-pid")
+    args.instances = getattr(args, "instances", 0)
+    if args.instances < 0 or (args.instances and args.instances > len(args.api_cpus)):
+        parser.error("--instances must be from 0 to the number of --api-cpus entries")
+    if args.instances:
+        for tool in ("taskset", args.nginx):
+            if shutil.which(tool) is None:
+                parser.error(f"--instances needs {tool} on PATH")
 
     harness_dirty = git_value(
         HARNESS_ROOT, "status", "--porcelain", "--untracked-files=all", "--",
@@ -327,14 +469,29 @@ def main():
     manifest_path = matrix_root / "matrix.json"
     entries = []
     write_manifest(manifest_path, harness_commit, entries)
+    topology = None
+    if args.instances:
+        (matrix_root / "cpu-topology.txt").write_text(cpu_topology(), encoding="utf-8")
+        pinned = pin_database(args.database_cpus, args.database_pid) if args.database_cpus else 0
+        topology = {
+            "instances": args.instances,
+            "loadBalancer": "nginx round-robin, keepalive 64, max_fails=0, proxy_next_upstream off",
+            "instancePorts": [instance_port(args.port, index) for index in range(args.instances)],
+            "apiCpus": args.api_cpus[:args.instances],
+            "nginxCpu": args.nginx_cpu,
+            "k6Cpus": args.k6_cpus or None,
+            "databaseCpus": args.database_cpus,
+            "databaseProcessesPinned": pinned,
+        }
 
     for app_ref in args.app_ref:
         app_commit = checkout_ref(args.app_dir, app_ref)
         ref_root = matrix_root / safe_name(app_ref)
         ref_root.mkdir(parents=True, exist_ok=False)
         api_log_path = ref_root / "api.log"
-        process = None
-        log_stream = None
+        processes = []
+        log_streams = []
+        nginx_process = None
         entry = {
             "appRef": app_ref,
             "appGitCommit": app_commit,
@@ -342,6 +499,8 @@ def main():
             "resultDirectory": None,
             "apiLog": str(api_log_path.relative_to(HARNESS_ROOT)),
         }
+        if topology:
+            entry["topology"] = topology
         entries.append(entry)
         write_manifest(manifest_path, harness_commit, entries)
         try:
@@ -358,15 +517,28 @@ def main():
                 "APP_REF": app_ref,
                 "APP_GIT_COMMIT": app_commit,
             })
-            log_stream = api_log_path.open("w", encoding="utf-8")
-            process = subprocess.Popen(
-                ["java", "-Xms256m", "-Xmx768m", "-jar", str(jar)],
-                cwd=args.app_dir,
-                env=app_env,
-                stdout=log_stream,
-                stderr=subprocess.STDOUT,
-            )
-            wait_for_api(process, base_url, api_log_path, args.api_timeout)
+            java = ["java", "-Xms256m", "-Xmx768m", "-jar", str(jar)]
+            if not args.instances:
+                log_streams.append(api_log_path.open("w", encoding="utf-8"))
+                processes.append(subprocess.Popen(
+                    java, cwd=args.app_dir, env=app_env, stdout=log_streams[-1], stderr=subprocess.STDOUT,
+                ))
+                wait_for_api(processes[-1], base_url, api_log_path, args.api_timeout)
+            else:
+                # Start instances one by one so only the first runs Flyway and the Admin seeder.
+                ports = topology["instancePorts"]
+                app_env["PROMETHEUS_URL"] = f"http://127.0.0.1:{ports[0]}/actuator/prometheus"
+                for index, port in enumerate(ports):
+                    log_path = api_log_path if index == 0 else ref_root / f"api{index + 1}.log"
+                    log_streams.append(log_path.open("w", encoding="utf-8"))
+                    processes.append(subprocess.Popen(
+                        ["taskset", "-c", args.api_cpus[index], *java], cwd=args.app_dir,
+                        env={**app_env, "SERVER_PORT": str(port)},
+                        stdout=log_streams[-1], stderr=subprocess.STDOUT,
+                    ))
+                    wait_for_api(processes[-1], f"http://127.0.0.1:{port}", log_path, args.api_timeout)
+                log_streams.append((ref_root / "nginx.log").open("w", encoding="utf-8"))
+                nginx_process = start_nginx(args, ref_root / "nginx", ports, log_streams[-1])
             measurement_env = seed_application(
                 # hot-showtime levels are booking rates; the "all" part of the seed only needs a few VU fixtures.
                 app_env, args.movie_count, args.deleted_count,
@@ -375,7 +547,7 @@ def main():
             entry["seed"] = seed_evidence(seed_scope)
             write_manifest(manifest_path, harness_commit, entries)
             result_dir, exit_code = run_measurement(
-                args, measurement_env, app_ref, app_commit, process.pid,
+                args, measurement_env, app_ref, app_commit, [process.pid for process in processes],
             )
             entry["resultDirectory"] = str(result_dir.relative_to(HARNESS_ROOT))
             if exit_code:
@@ -388,9 +560,11 @@ def main():
             entry["error"] = str(error)
             raise
         finally:
-            stop_process(process)
-            if log_stream is not None:
-                log_stream.close()
+            stop_process(nginx_process)
+            for process in reversed(processes):
+                stop_process(process)
+            for stream in log_streams:
+                stream.close()
             write_manifest(manifest_path, harness_commit, entries)
 
     print(f"Matrix results: {matrix_root}")
