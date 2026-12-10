@@ -1,0 +1,13 @@
+session,scenario,vus,rate,metric,label,better_when,baseline_ref,baseline_median,baseline_min,baseline_max,baseline_runs,candidate_ref,candidate_median,candidate_min,candidate_max,candidate_runs,change_pct,verdict,correctness_issue
+matrix-20261207-144957,booking,50,,throughput_rps,Throughput (req/s),higher,phase-1-baseline,467.0667,462.9083,467.4583,3,phase-2-cache,474.175,472.9667,474.5583,3,1.5219,better,
+matrix-20261207-144957,booking,50,,read_p95_ms,GET p95 (ms),lower,phase-1-baseline,10.1723,10.026,11.5354,3,phase-2-cache,9.1811,8.9467,9.4863,3,-9.7441,no clear difference,
+matrix-20261207-144957,booking,50,,booking_p95_ms,POST booking p95 (ms),lower,phase-1-baseline,19.7243,19.1059,24.7035,3,phase-2-cache,20.3525,19.7569,22.2448,3,3.1848,no clear difference,
+matrix-20261207-144957,booking,50,,technical_error_rate,Technical error rate,lower,phase-1-baseline,0,0,0,3,phase-2-cache,0,0,0,3,,no clear difference,
+matrix-20261207-144957,booking,50,,dropped_iterations,Dropped iterations,lower,phase-1-baseline,0,0,0,3,phase-2-cache,0,0,0,3,,no clear difference,
+matrix-20261207-144957,booking,50,,deadlocks,Deadlocks,lower,phase-1-baseline,0,0,0,3,phase-2-cache,0,0,0,3,,no clear difference,
+matrix-20261207-150752,stress-read,,,throughput_rps,Throughput (req/s),higher,phase-1-baseline,909.6301,886.2306,909.7492,3,phase-2-cache,1196.5873,1179.4874,1211.8891,3,31.5466,better,
+matrix-20261207-150752,stress-read,,,max_sustainable_rate,Max sustainable rate (req/s),higher,phase-1-baseline,1000,750,1000,3,phase-2-cache,1500,1250,1500,3,50,better,
+matrix-20261207-150752,stress-read,,,read_p95_ms,GET p95 (ms),lower,phase-1-baseline,727.5508,716.6908,761.5256,3,phase-2-cache,56.2717,50.684,63.119,3,-92.2656,better,
+matrix-20261207-150752,stress-read,,,technical_error_rate,Technical error rate,lower,phase-1-baseline,0,0,0,3,phase-2-cache,0,0,0,3,,no clear difference,
+matrix-20261207-150752,stress-read,,,dropped_iterations,Dropped iterations,lower,phase-1-baseline,185881,185444,197632,3,phase-2-cache,39603,30181,48191,3,-78.6944,better,
+matrix-20261207-150752,stress-read,,,deadlocks,Deadlocks,lower,phase-1-baseline,0,0,0,3,phase-2-cache,0,0,0,3,,no clear difference,

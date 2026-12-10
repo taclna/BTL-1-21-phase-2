@@ -1,0 +1,6 @@
+window,target_req_s,offered_req_s,goodput_req_s,rejected_pct,failed_pct,missing_pct,accepted_p95_ms
+before,200,199.6,199.6,0,0,0.22,9.7
+spike,2000,1525.5,1525.5,0,0,23.72,664.9
+after-0,200,297.9,297.9,0,0,0,33.7
+after-10,200,200.0,200.0,0,0,0,5.2
+after-20,200,200.8,200.8,0,0,0,5.1

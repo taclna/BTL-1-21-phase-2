@@ -3,6 +3,7 @@
 > Ngày lập: 15/11/2026 · Trạng thái: đã duyệt\
 > Thời gian: 16/11 – 20/12/2026 (5 tuần), 4 người\
 > Phân công và lịch: [work_plan.md](work_plan.md)\
+> Kết quả đo chính thức: [ket-qua.md](ket-qua.md)\
 > Baseline so sánh: tag `phase-1-baseline` (Pha 1 hoàn chỉnh theo SPEC, xem mục 3), đo lại trong mỗi phiên.\
 > Số liệu tham khảo: commit `36c8922`, Kaggle CPU 28–29/10/2026 ([README mục 7](../../README.md), [số liệu](../phase-1/performance/))
 

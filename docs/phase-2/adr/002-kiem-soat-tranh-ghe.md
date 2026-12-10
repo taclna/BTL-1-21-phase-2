@@ -1,12 +1,12 @@
 # ADR-002: Kiểm soát đồng thời khi đặt ghế
 
-- Trạng thái: Proposed (chốt sau khi có số liệu Pha 2)
-- Ngày: 2026-11-15
+- Trạng thái: Accepted, chọn phương án B
+- Ngày: 2026-11-15, chốt 2026-12-08
 - Liên quan: [SPEC mục 9, 17](../../phase-1/SPEC.md), [contract Theater–Booking](../../phase-1/theater_booking_contract.md), [kế hoạch E1](../e1-tranh-ghe.md), [kế hoạch Pha 2](../ke-hoach.md)
 
 ## Bối cảnh
 
-`BookingService.createBooking` hiện chống đặt trùng bằng ba lớp:
+Tại thời điểm viết ADR (phương án A), `BookingService.createBooking` chống đặt trùng bằng ba lớp:
 
 1. `lockShowtimeForBooking` → `ShowtimeJpaRepository.findByIdForUpdate` (`PESSIMISTIC_WRITE`, tức `SELECT ... FOR UPDATE`) trên **hàng suất chiếu**.
 2. `existsByShowtimeIdAndSeatId` cho từng ghế, trả lỗi nếu ghế đã có người đặt.
@@ -29,17 +29,30 @@ Pha 1 cũng chưa chạy kịch bản contention, nên chưa có bằng chứng 
 
 Phương án không xét: Redis lock hoặc hàng đợi. SPEC 3.3 loại khỏi phạm vi; thêm một hệ thống phụ không tương xứng với bài toán một database.
 
-## Quyết định (tạm thời)
+## Quyết định
 
-Giữ **A** làm baseline. Triển khai **B** và **C** trên nhánh riêng, đo theo [kế hoạch E1](../e1-tranh-ghe.md) trên cùng môi trường Kaggle.
+Chọn **B**: booking lấy khóa `FOR SHARE` trên suất chiếu và dựa vào partial unique index để phát hiện ghế trùng. B đã có trong `phase-2-final`.
 
-Quy tắc chọn sau khi đo:
+Số liệu E1 (trung vị 3 lượt, hai phiên theo thứ tự A→B→C / C→B→A, chi tiết ở [kết quả mục 3](../ket-qua.md#3-e1-tranh-ghế)):
+
+| Chỉ số | A | B | C |
+|---|---|---|---|
+| S2, POST p95 ở 100 booking/s (ms) | 2479 / 2639 | 16 / 26 | 21 / 20 |
+| S2, booking/s hoàn thành khi gửi 200/s | 72 / 81 | 193 / 181 | 182 / 176 |
+| S4, POST p95 ở 50 VU (ms) | 207 / 245 | 70 / 71 | 52 / 59 |
+| S3, GET p95 ở 50 VU (ms) | 19,5 / 17,5 | 27,3 / 21,4 | 11,6 / 15,9 |
+
+- Không phương án nào có vi phạm tính đúng theo bộ đếm k6 hay deadlock. `verify-contention.sql` chưa chạy sau các lượt chính thức.
+- Mức bền vững trên một suất tăng từ khoảng 75 (A) lên khoảng 150 booking/s (B và C).
+- B và C gần ngang nhau ở S2, nên chọn B theo quy tắc 3 dưới đây.
+
+Đánh đổi đã chấp nhận: C tốt hơn B khi đặt nhiều ghế chồng nhau (S4), và ở S3 50 VU, GET p95 của B kém A rõ trong một phiên.
+
+Quy tắc chọn đã đặt ra trước khi đo:
 
 1. Phương án nào làm sai tính đúng (double-booking, thắng ≠ 1 trong contention, đặt được vào suất đã hủy) bị loại ngay.
 2. Nếu B/C không cải thiện throughput hoặc p95 POST ở suất hot vượt độ dao động giữa các lượt của A, **giữ A** vì đơn giản hơn.
 3. Nếu cải thiện rõ, chọn phương án đơn giản hơn trong số đạt yêu cầu (ưu tiên B hơn C).
-
-Cập nhật trạng thái ADR thành Accepted hoặc Rejected kèm số liệu sau khi đo.
 
 ## Ràng buộc chung cho mọi phương án
 
@@ -51,5 +64,6 @@ Cập nhật trạng thái ADR thành Accepted hoặc Rejected kèm số liệu 
 ## Hệ quả
 
 - Cần sửa trước các lệch contract Pha 1 (400 dạng chuỗi → 409 JSON) thì mới đo contention được.
-- Nếu chọn B hoặc C: thêm tài liệu về thứ tự khóa/insert và test deadlock với booking nhiều ghế chồng nhau.
-- Nếu giữ A: ghi rõ giới hạn throughput mỗi suất đo được trong README như một giới hạn đã biết.
+- Booking khác ghế của cùng một suất chạy song song; hủy suất vẫn dùng `FOR UPDATE` nên vẫn chờ booking đang commit.
+- Ghế phải được insert theo thứ tự `seat_id` để tránh deadlock. Thay đổi luồng này cần chạy lại S4.
+- Giới hạn đã biết: ở 200 booking/s trên một suất, B không còn đạt ngưỡng p95 1000 ms trên máy đo 4 vCPU.

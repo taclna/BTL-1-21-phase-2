@@ -108,6 +108,41 @@ class RunMatrixTest(unittest.TestCase):
                 run_matrix.run_measurement(args, {}, "phase-2-share-lock", "commit", 456),
             )
 
+    def test_instances_default_to_a_direct_api_and_accept_two(self):
+        _, args = run_matrix.parse_args(["--app-ref", "phase-2-final"])
+        self.assertEqual(0, args.instances)
+        _, args = run_matrix.parse_args([
+            "--app-ref", "phase-2-final", "--instances", "2", "--database-cpus", "2",
+        ])
+        self.assertEqual((2, ["0", "1"], "3", "2,3", "2"),
+                         (args.instances, args.api_cpus, args.nginx_cpu, args.k6_cpus, args.database_cpus))
+
+    def test_nginx_config_lists_each_instance_without_retries(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            runtime = pathlib.Path(temporary_directory) / "nginx"
+            text = run_matrix.write_nginx_config(runtime, 8080, [8081, 8082]).read_text(encoding="utf-8")
+        self.assertIn("server 127.0.0.1:8081 max_fails=0;", text)
+        self.assertIn("server 127.0.0.1:8082 max_fails=0;", text)
+        self.assertIn("listen 127.0.0.1:8080;", text)
+        self.assertIn("proxy_next_upstream off;", text)
+        self.assertEqual([8081, 8082], [run_matrix.instance_port(8080, index) for index in range(2)])
+
+    @mock.patch.object(run_matrix, "result_directories")
+    @mock.patch.object(run_matrix.subprocess, "run")
+    def test_instances_pin_the_runner_and_pass_every_api_pid(self, run_command, directories):
+        result_dir = pathlib.Path("results")
+        directories.side_effect = [set(), {result_dir}]
+        run_command.return_value.returncode = 0
+        args = SimpleNamespace(
+            scenario="stress-read", levels=[2], repeats=3, database_pid=123,
+            skip_postgres=False, skip_prometheus=False, instances=2, k6_cpus="2,3",
+        )
+        run_matrix.run_measurement(args, {}, "phase-2-final", "commit", [11, 22])
+        command = run_command.call_args.args[0]
+        self.assertEqual(["taskset", "-c", "2,3"], command[:3])
+        start = command.index("--api-pid")
+        self.assertEqual(["11", "22"], command[start + 1:start + 3])
+
     def test_failed_variant_is_recorded_and_next_variant_runs(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = pathlib.Path(temporary_directory)

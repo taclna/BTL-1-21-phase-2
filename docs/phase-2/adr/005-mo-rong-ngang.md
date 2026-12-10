@@ -1,6 +1,6 @@
 # ADR-005: Mở rộng theo chiều ngang
 
-- Trạng thái: Proposed (chốt sau khi có số liệu E6)
+- Trạng thái: Proposed. Đã có số liệu phương án 1 và 2; phương án 3 chưa đo, nhóm chưa chốt
 - Ngày: 2026-11-15
 - Liên quan: [kế hoạch Pha 2 mục 10](../ke-hoach.md#10-e6-nhiều-replica), [ADR-003](003-cache-doc.md), [ADR-004](004-rate-limiting.md)
 
@@ -28,6 +28,23 @@ Ràng buộc:
 - Các instance khởi động lần lượt để Flyway chỉ chạy migration một lần.
 - Chạy S1 qua nginx ít nhất một lượt để xác nhận không bán trùng ghế khi có nhiều instance.
 
+## Số liệu E6
+
+Đo ngày 9/12/2026 trên Kaggle, `phase-2-final`, S5 với rate limit tắt, qua nginx ở cả hai cấu hình, thứ tự 1 → 2 → 2 → 1 instance, mỗi cấu hình 2 phiên × 3 lượt. Chi tiết ở [kết quả mục 8](../ket-qua.md#8-e6-nhiều-instance).
+
+| Chỉ số | 1 instance | 2 instance |
+|---|---|---|
+| Throughput tối đa đạt được (req/s) | 1131 / 1076 | 1693 / 1588 |
+| p95 ở 1250 req/s (ms) | 841 / 1413 | 43,9 / 65,8 |
+| CPU của API ở 2000 req/s (% máy) | 25 (đúng 1 vCPU) | 43–44 |
+| S1 qua nginx, 10/25/50 VU | — | Đúng một booking thắng ở cả 9 lượt, 0 deadlock |
+
+- Throughput tối đa tăng khoảng **1,5 lần**, thấp hơn giả thuyết 1,6–1,9 lần.
+- Máy Kaggle có 4 vCPU nhưng chỉ 2 core vật lý; API 2 dùng chung core vật lý với nginx và k6. Vì vậy hệ số 1,5 là cận dưới cho môi trường này, không phải giới hạn của ứng dụng.
+- Instance khởi động lần lượt; chỉ instance đầu chạy Flyway và seeder Admin. Không có lỗi khởi động ở cả 5 phiên.
+
 ## Hệ quả
 
-Viết sau khi có số liệu: hệ số tăng throughput khi thêm instance, cửa sổ dữ liệu cũ của phương án 2, chênh lệch p95 giữa phương án 2 và 3.
+- Phương án 2 hoạt động: API stateless, nginx chia đều tải (API 1 nhận 51% request), tính đúng khi đặt ghế giữ nguyên vì dựa vào PostgreSQL.
+- Chưa đo: cửa sổ dữ liệu cũ của Caffeine giữa hai instance (tối đa TTL 60 giây theo thiết kế), phương án 3 với Redis, và chênh lệch p95 giữa phương án 2 và 3. Code hiện chỉ có Caffeine.
+- Rate limit, cache và Hikari đều tính theo từng instance: hai instance cho phép 64 request đồng thời và mở 20 connection tới PostgreSQL.

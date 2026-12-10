@@ -1,0 +1,3190 @@
+{
+  "note": "Official phase 2 measurements on Kaggle CPU. Compare an app only with phase-1-baseline of the same session (matrix-*). Raw k6 output is kept outside git in the source archives.",
+  "experiments": {
+    "e1": {
+      "sourceArchive": "cinema-phase2-matrix-results.zip",
+      "archiveBytes": 481694877,
+      "archiveSha256": "619dff6171b03da2726ac0b2cee3a8b7dd67ca9ec61e3732c642bb405ce2ab2d",
+      "sessions": [
+        {
+          "session": "matrix-20261207-151047",
+          "harnessGitCommit": "c086baa28de2aa8601f76df67a9d16fa9d1bf870",
+          "applications": [
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T15:12:30.945976+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "contention",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 0,
+              "measureSeconds": "one iteration per VU",
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            },
+            {
+              "appRef": "phase-2-share-lock",
+              "appGitCommit": "b560444106e1467bfc9f53d0f7231aa6a65facc4",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T15:14:03.387160+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "contention",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 0,
+              "measureSeconds": "one iteration per VU",
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            },
+            {
+              "appRef": "phase-2-seat-lock",
+              "appGitCommit": "dde8bd537233de1d43dbc040b5819e7d5d547e73",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T15:15:44.630067+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "contention",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 0,
+              "measureSeconds": "one iteration per VU",
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261207-151558",
+          "harnessGitCommit": "c086baa28de2aa8601f76df67a9d16fa9d1bf870",
+          "applications": [
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T15:17:47.781225+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "hot-showtime",
+              "levels": [
+                25,
+                50,
+                75,
+                100,
+                150,
+                200
+              ],
+              "levelUnit": "bookings per second",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "hot",
+                "movies": 950
+              }
+            },
+            {
+              "appRef": "phase-2-share-lock",
+              "appGitCommit": "b560444106e1467bfc9f53d0f7231aa6a65facc4",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T16:06:44.580028+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "hot-showtime",
+              "levels": [
+                25,
+                50,
+                75,
+                100,
+                150,
+                200
+              ],
+              "levelUnit": "bookings per second",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "hot",
+                "movies": 950
+              }
+            },
+            {
+              "appRef": "phase-2-seat-lock",
+              "appGitCommit": "dde8bd537233de1d43dbc040b5819e7d5d547e73",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T16:54:49.907669+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "hot-showtime",
+              "levels": [
+                25,
+                50,
+                75,
+                100,
+                150,
+                200
+              ],
+              "levelUnit": "bookings per second",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "hot",
+                "movies": 950
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261207-174107",
+          "harnessGitCommit": "c086baa28de2aa8601f76df67a9d16fa9d1bf870",
+          "applications": [
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T17:42:39.614290+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "booking",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            },
+            {
+              "appRef": "phase-2-share-lock",
+              "appGitCommit": "b560444106e1467bfc9f53d0f7231aa6a65facc4",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T18:06:55.782322+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "booking",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            },
+            {
+              "appRef": "phase-2-seat-lock",
+              "appGitCommit": "dde8bd537233de1d43dbc040b5819e7d5d547e73",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T18:31:30.831706+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "booking",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261207-185420",
+          "harnessGitCommit": "c086baa28de2aa8601f76df67a9d16fa9d1bf870",
+          "applications": [
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T18:55:41.044509+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "overlap",
+              "levels": [
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 0,
+              "measureSeconds": 60,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            },
+            {
+              "appRef": "phase-2-share-lock",
+              "appGitCommit": "b560444106e1467bfc9f53d0f7231aa6a65facc4",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T19:03:13.519032+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "overlap",
+              "levels": [
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 0,
+              "measureSeconds": 60,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            },
+            {
+              "appRef": "phase-2-seat-lock",
+              "appGitCommit": "dde8bd537233de1d43dbc040b5819e7d5d547e73",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T19:11:00.958259+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "overlap",
+              "levels": [
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 0,
+              "measureSeconds": 60,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "e1-reverse": {
+      "sourceArchive": "cinema-phase2-matrix-results.zip",
+      "archiveBytes": 478139618,
+      "archiveSha256": "e42e2faa46e437c761d8e9535375e56867cfd3a52600c5ec68a92eb30dc7ce35",
+      "sessions": [
+        {
+          "session": "matrix-20261207-150644",
+          "harnessGitCommit": "c086baa28de2aa8601f76df67a9d16fa9d1bf870",
+          "applications": [
+            {
+              "appRef": "phase-2-seat-lock",
+              "appGitCommit": "dde8bd537233de1d43dbc040b5819e7d5d547e73",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T15:08:23.849431+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "contention",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 0,
+              "measureSeconds": "one iteration per VU",
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            },
+            {
+              "appRef": "phase-2-share-lock",
+              "appGitCommit": "b560444106e1467bfc9f53d0f7231aa6a65facc4",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T15:09:51.633377+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "contention",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 0,
+              "measureSeconds": "one iteration per VU",
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            },
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T15:11:17.725009+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "contention",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 0,
+              "measureSeconds": "one iteration per VU",
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261207-151127",
+          "harnessGitCommit": "c086baa28de2aa8601f76df67a9d16fa9d1bf870",
+          "applications": [
+            {
+              "appRef": "phase-2-seat-lock",
+              "appGitCommit": "dde8bd537233de1d43dbc040b5819e7d5d547e73",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T15:12:48.677561+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "hot-showtime",
+              "levels": [
+                25,
+                50,
+                75,
+                100,
+                150,
+                200
+              ],
+              "levelUnit": "bookings per second",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "hot",
+                "movies": 950
+              }
+            },
+            {
+              "appRef": "phase-2-share-lock",
+              "appGitCommit": "b560444106e1467bfc9f53d0f7231aa6a65facc4",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T16:00:28.004911+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "hot-showtime",
+              "levels": [
+                25,
+                50,
+                75,
+                100,
+                150,
+                200
+              ],
+              "levelUnit": "bookings per second",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "hot",
+                "movies": 950
+              }
+            },
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T16:48:45.075131+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "hot-showtime",
+              "levels": [
+                25,
+                50,
+                75,
+                100,
+                150,
+                200
+              ],
+              "levelUnit": "bookings per second",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "hot",
+                "movies": 950
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261207-173618",
+          "harnessGitCommit": "c086baa28de2aa8601f76df67a9d16fa9d1bf870",
+          "applications": [
+            {
+              "appRef": "phase-2-seat-lock",
+              "appGitCommit": "dde8bd537233de1d43dbc040b5819e7d5d547e73",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T17:37:42.196075+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "booking",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            },
+            {
+              "appRef": "phase-2-share-lock",
+              "appGitCommit": "b560444106e1467bfc9f53d0f7231aa6a65facc4",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T18:02:09.117531+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "booking",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            },
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T18:26:31.082347+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "booking",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261207-184926",
+          "harnessGitCommit": "c086baa28de2aa8601f76df67a9d16fa9d1bf870",
+          "applications": [
+            {
+              "appRef": "phase-2-seat-lock",
+              "appGitCommit": "dde8bd537233de1d43dbc040b5819e7d5d547e73",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T18:51:02.380072+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "overlap",
+              "levels": [
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 0,
+              "measureSeconds": 60,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            },
+            {
+              "appRef": "phase-2-share-lock",
+              "appGitCommit": "b560444106e1467bfc9f53d0f7231aa6a65facc4",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T18:58:32.971195+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "overlap",
+              "levels": [
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 0,
+              "measureSeconds": 60,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            },
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T19:06:28.561039+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "overlap",
+              "levels": [
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 0,
+              "measureSeconds": 60,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "e2": {
+      "sourceArchive": "cinema-phase2-matrix-results.zip",
+      "archiveBytes": 601610196,
+      "archiveSha256": "18e244f165cce104448d2610a9ad2e008fb0a0ee6d4836bd5ec2596abcc5fcd8",
+      "sessions": [
+        {
+          "session": "matrix-20261207-144957",
+          "harnessGitCommit": "446c7115e5a8cc5986d5c40bab5dc1986d79aa47",
+          "applications": [
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T14:51:18.657814+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "booking",
+              "levels": [
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "AMD EPYC 7B12",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            },
+            {
+              "appRef": "phase-2-cache",
+              "appGitCommit": "36597206db22569a65ddb6eb952eba8b77360f06",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T15:00:07.765839+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "booking",
+              "levels": [
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "AMD EPYC 7B12",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261207-150752",
+          "harnessGitCommit": "446c7115e5a8cc5986d5c40bab5dc1986d79aa47",
+          "applications": [
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T15:11:32.046098+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "stress-read",
+              "levels": [
+                null
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": "STAGES x STAGE_SECONDS plus ramps",
+              "stressStages": "500,750,1000,1250,1500,2000,2500",
+              "cpuModel": "AMD EPYC 7B12",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            },
+            {
+              "appRef": "phase-2-cache",
+              "appGitCommit": "36597206db22569a65ddb6eb952eba8b77360f06",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T15:41:35.629070+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "stress-read",
+              "levels": [
+                null
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": "STAGES x STAGE_SECONDS plus ramps",
+              "stressStages": "500,750,1000,1250,1500,2000,2500",
+              "cpuModel": "AMD EPYC 7B12",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "e3": {
+      "sourceArchive": "cinema-phase2-matrix-results.zip",
+      "archiveBytes": 498447214,
+      "archiveSha256": "0ddcff657f5fd85adfddeb819a4ccb264d2bbf2b4ebaca490d87c083d0b91640",
+      "sessions": [
+        {
+          "session": "matrix-20261207-150636",
+          "harnessGitCommit": "c086baa28de2aa8601f76df67a9d16fa9d1bf870",
+          "applications": [
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T15:11:46.976888+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "overload",
+              "levels": [
+                1500,
+                2000
+              ],
+              "levelUnit": "requests per second",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            },
+            {
+              "appRef": "phase-2-ratelimit",
+              "appGitCommit": "964581fa4430fadecff250a5176155782b1fcb80",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T15:33:31.012953+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "overload",
+              "levels": [
+                1500,
+                2000
+              ],
+              "levelUnit": "requests per second",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261207-155100",
+          "harnessGitCommit": "c086baa28de2aa8601f76df67a9d16fa9d1bf870",
+          "applications": [
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T15:56:25.196965+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "overload-spike",
+              "levels": [
+                null
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": "BEFORE + SPIKE + AFTER seconds",
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            },
+            {
+              "appRef": "phase-2-ratelimit",
+              "appGitCommit": "964581fa4430fadecff250a5176155782b1fcb80",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T16:15:18.991694+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "overload-spike",
+              "levels": [
+                null
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": "BEFORE + SPIKE + AFTER seconds",
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "e4": {
+      "sourceArchive": "cinema-phase2-matrix-results.zip",
+      "archiveBytes": 129140151,
+      "archiveSha256": "4695d813688b86121a472e4649f4f39280e83eb45312d2bc814b01f3e0c273bd",
+      "sessions": [
+        {
+          "session": "matrix-20261207-150658",
+          "harnessGitCommit": "3759f88063dbe46de7cba312103de8bcd7335897",
+          "applications": [
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T15:12:56.821282+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "bookings-read",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            },
+            {
+              "appRef": "phase-2-query",
+              "appGitCommit": "1dc8fa8eeb25ac3416db17a4eb8e5699e674a92e",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T15:42:12.566757+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "bookings-read",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261207-160452",
+          "harnessGitCommit": "3759f88063dbe46de7cba312103de8bcd7335897",
+          "applications": [
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "failed",
+              "startedAtUtc": "2026-12-07T16:10:42.669320+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "admin-bookings-read",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            },
+            {
+              "appRef": "phase-2-query",
+              "appGitCommit": "1dc8fa8eeb25ac3416db17a4eb8e5699e674a92e",
+              "status": "failed",
+              "startedAtUtc": "2026-12-07T16:39:03.948589+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "admin-bookings-read",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "e5": {
+      "sourceArchive": "cinema-phase2-matrix-results.zip",
+      "archiveBytes": 653472236,
+      "archiveSha256": "4680c31497385664053314c1184afd222c1fe2a253b4aed2450fd87e3a09521b",
+      "sessions": [
+        {
+          "session": "matrix-20261209-093847",
+          "harnessGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+          "runConfig": {
+            "experiment": "e5",
+            "args": [
+              "--scenario",
+              "booking",
+              "--repeats",
+              "3",
+              "--levels",
+              "50"
+            ],
+            "env": {
+              "MANAGEMENT_PROMETHEUS_METRICS_EXPORT_ENABLED": "true"
+            }
+          },
+          "applications": [
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T09:40:24.603843+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "booking",
+              "levels": [
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261209-094804",
+          "harnessGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+          "runConfig": {
+            "experiment": "e5",
+            "args": [
+              "--scenario",
+              "booking",
+              "--repeats",
+              "3",
+              "--levels",
+              "50",
+              "--skip-prometheus"
+            ],
+            "env": {
+              "MANAGEMENT_PROMETHEUS_METRICS_EXPORT_ENABLED": "false"
+            }
+          },
+          "applications": [
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T09:49:21.821828+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "booking",
+              "levels": [
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261209-095701",
+          "harnessGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+          "runConfig": {
+            "experiment": "e5",
+            "args": [
+              "--scenario",
+              "stress-read",
+              "--repeats",
+              "3",
+              "--seed-scope",
+              "large",
+              "--skip-prometheus"
+            ],
+            "env": {
+              "STAGES": "500,750,1000,1250,1500,2000,2500",
+              "STAGE_SECONDS": "60",
+              "RAMP_SECONDS": "10",
+              "CINEMA_RATELIMIT_ENABLED": "false",
+              "MANAGEMENT_PROMETHEUS_METRICS_EXPORT_ENABLED": "false"
+            }
+          },
+          "applications": [
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T10:01:43.574538+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "stress-read",
+              "levels": [
+                null
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": "STAGES x STAGE_SECONDS plus ramps",
+              "stressStages": "500,750,1000,1250,1500,2000,2500",
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261209-102827",
+          "harnessGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+          "runConfig": {
+            "experiment": "e5",
+            "args": [
+              "--scenario",
+              "stress-read",
+              "--repeats",
+              "3",
+              "--seed-scope",
+              "large"
+            ],
+            "env": {
+              "STAGES": "500,750,1000,1250,1500,2000,2500",
+              "STAGE_SECONDS": "60",
+              "RAMP_SECONDS": "10",
+              "CINEMA_RATELIMIT_ENABLED": "false",
+              "MANAGEMENT_PROMETHEUS_METRICS_EXPORT_ENABLED": "true"
+            }
+          },
+          "applications": [
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T10:33:20.865588+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "stress-read",
+              "levels": [
+                null
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": "STAGES x STAGE_SECONDS plus ramps",
+              "stressStages": "500,750,1000,1250,1500,2000,2500",
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "e5-s5": {
+      "sourceArchive": "cinema-phase2-matrix-results.zip",
+      "archiveBytes": 1144268561,
+      "archiveSha256": "1423e3d2a38745580c8c6826daa37665dfae6c5c18c58ccecc9ccdf5fc2d0d35",
+      "sessions": [
+        {
+          "session": "matrix-20261209-150002",
+          "harnessGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+          "runConfig": {
+            "experiment": "e5-s5",
+            "args": [
+              "--scenario",
+              "stress-read",
+              "--repeats",
+              "3",
+              "--seed-scope",
+              "large"
+            ],
+            "env": {
+              "STAGES": "500,750,1000,1250,1500,2000,2500",
+              "STAGE_SECONDS": "60",
+              "RAMP_SECONDS": "10",
+              "CINEMA_RATELIMIT_ENABLED": "false",
+              "MANAGEMENT_PROMETHEUS_METRICS_EXPORT_ENABLED": "true"
+            }
+          },
+          "applications": [
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T15:05:02.821371+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "stress-read",
+              "levels": [
+                null
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": "STAGES x STAGE_SECONDS plus ramps",
+              "stressStages": "500,750,1000,1250,1500,2000,2500",
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261209-153149",
+          "harnessGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+          "runConfig": {
+            "experiment": "e5-s5",
+            "args": [
+              "--scenario",
+              "stress-read",
+              "--repeats",
+              "3",
+              "--seed-scope",
+              "large",
+              "--skip-prometheus"
+            ],
+            "env": {
+              "STAGES": "500,750,1000,1250,1500,2000,2500",
+              "STAGE_SECONDS": "60",
+              "RAMP_SECONDS": "10",
+              "CINEMA_RATELIMIT_ENABLED": "false",
+              "MANAGEMENT_PROMETHEUS_METRICS_EXPORT_ENABLED": "false"
+            }
+          },
+          "applications": [
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T15:37:43.560628+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "stress-read",
+              "levels": [
+                null
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": "STAGES x STAGE_SECONDS plus ramps",
+              "stressStages": "500,750,1000,1250,1500,2000,2500",
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261209-160435",
+          "harnessGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+          "runConfig": {
+            "experiment": "e5-s5",
+            "args": [
+              "--scenario",
+              "stress-read",
+              "--repeats",
+              "3",
+              "--seed-scope",
+              "large",
+              "--skip-prometheus"
+            ],
+            "env": {
+              "STAGES": "500,750,1000,1250,1500,2000,2500",
+              "STAGE_SECONDS": "60",
+              "RAMP_SECONDS": "10",
+              "CINEMA_RATELIMIT_ENABLED": "false",
+              "MANAGEMENT_PROMETHEUS_METRICS_EXPORT_ENABLED": "false"
+            }
+          },
+          "applications": [
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T16:10:12.838099+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "stress-read",
+              "levels": [
+                null
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": "STAGES x STAGE_SECONDS plus ramps",
+              "stressStages": "500,750,1000,1250,1500,2000,2500",
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261209-163658",
+          "harnessGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+          "runConfig": {
+            "experiment": "e5-s5",
+            "args": [
+              "--scenario",
+              "stress-read",
+              "--repeats",
+              "3",
+              "--seed-scope",
+              "large"
+            ],
+            "env": {
+              "STAGES": "500,750,1000,1250,1500,2000,2500",
+              "STAGE_SECONDS": "60",
+              "RAMP_SECONDS": "10",
+              "CINEMA_RATELIMIT_ENABLED": "false",
+              "MANAGEMENT_PROMETHEUS_METRICS_EXPORT_ENABLED": "true"
+            }
+          },
+          "applications": [
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T16:42:25.090957+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "stress-read",
+              "levels": [
+                null
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": "STAGES x STAGE_SECONDS plus ramps",
+              "stressStages": "500,750,1000,1250,1500,2000,2500",
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "e6": {
+      "sourceArchive": "cinema-phase2-matrix-results.zip",
+      "archiveBytes": 874718755,
+      "archiveSha256": "15013a0a9e7e2d42b8221f327f8e4b4b0442c67e0cb29305c212ce2e3b16f741",
+      "sessions": [
+        {
+          "session": "matrix-20261209-150415",
+          "harnessGitCommit": "d341e869bea788f3cf1bd6ad990a942be1b659c2",
+          "runConfig": {
+            "experiment": "e6",
+            "args": [
+              "--scenario",
+              "stress-read",
+              "--repeats",
+              "3",
+              "--seed-scope",
+              "large",
+              "--api-cpus",
+              "0",
+              "1",
+              "--database-cpus",
+              "2",
+              "--nginx-cpu",
+              "3",
+              "--k6-cpus",
+              "2,3",
+              "--instances",
+              "1"
+            ],
+            "env": {
+              "STAGES": "250,500,750,1000,1250,1500,2000",
+              "STAGE_SECONDS": "60",
+              "RAMP_SECONDS": "10",
+              "CINEMA_RATELIMIT_ENABLED": "false"
+            }
+          },
+          "applications": [
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T15:12:42.139035+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "stress-read",
+              "levels": [
+                null
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": "STAGES x STAGE_SECONDS plus ramps",
+              "stressStages": "250,500,750,1000,1250,1500,2000",
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "topology": {
+                "instances": 1,
+                "loadBalancer": "nginx round-robin, keepalive 64, max_fails=0, proxy_next_upstream off",
+                "instancePorts": [
+                  8081
+                ],
+                "apiCpus": [
+                  "0"
+                ],
+                "nginxCpu": "3",
+                "k6Cpus": "2,3",
+                "databaseCpus": "2",
+                "databaseProcessesPinned": 6
+              },
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261209-153820",
+          "harnessGitCommit": "d341e869bea788f3cf1bd6ad990a942be1b659c2",
+          "runConfig": {
+            "experiment": "e6",
+            "args": [
+              "--scenario",
+              "stress-read",
+              "--repeats",
+              "3",
+              "--seed-scope",
+              "large",
+              "--api-cpus",
+              "0",
+              "1",
+              "--database-cpus",
+              "2",
+              "--nginx-cpu",
+              "3",
+              "--k6-cpus",
+              "2,3",
+              "--instances",
+              "2"
+            ],
+            "env": {
+              "STAGES": "250,500,750,1000,1250,1500,2000",
+              "STAGE_SECONDS": "60",
+              "RAMP_SECONDS": "10",
+              "CINEMA_RATELIMIT_ENABLED": "false"
+            }
+          },
+          "applications": [
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T15:45:27.775756+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "stress-read",
+              "levels": [
+                null
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": "STAGES x STAGE_SECONDS plus ramps",
+              "stressStages": "250,500,750,1000,1250,1500,2000",
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "topology": {
+                "instances": 2,
+                "loadBalancer": "nginx round-robin, keepalive 64, max_fails=0, proxy_next_upstream off",
+                "instancePorts": [
+                  8081,
+                  8082
+                ],
+                "apiCpus": [
+                  "0",
+                  "1"
+                ],
+                "nginxCpu": "3",
+                "k6Cpus": "2,3",
+                "databaseCpus": "2",
+                "databaseProcessesPinned": 6
+              },
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261209-161131",
+          "harnessGitCommit": "d341e869bea788f3cf1bd6ad990a942be1b659c2",
+          "runConfig": {
+            "experiment": "e6",
+            "args": [
+              "--scenario",
+              "stress-read",
+              "--repeats",
+              "3",
+              "--seed-scope",
+              "large",
+              "--api-cpus",
+              "0",
+              "1",
+              "--database-cpus",
+              "2",
+              "--nginx-cpu",
+              "3",
+              "--k6-cpus",
+              "2,3",
+              "--instances",
+              "2"
+            ],
+            "env": {
+              "STAGES": "250,500,750,1000,1250,1500,2000",
+              "STAGE_SECONDS": "60",
+              "RAMP_SECONDS": "10",
+              "CINEMA_RATELIMIT_ENABLED": "false"
+            }
+          },
+          "applications": [
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T16:18:36.540323+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "stress-read",
+              "levels": [
+                null
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": "STAGES x STAGE_SECONDS plus ramps",
+              "stressStages": "250,500,750,1000,1250,1500,2000",
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "topology": {
+                "instances": 2,
+                "loadBalancer": "nginx round-robin, keepalive 64, max_fails=0, proxy_next_upstream off",
+                "instancePorts": [
+                  8081,
+                  8082
+                ],
+                "apiCpus": [
+                  "0",
+                  "1"
+                ],
+                "nginxCpu": "3",
+                "k6Cpus": "2,3",
+                "databaseCpus": "2",
+                "databaseProcessesPinned": 6
+              },
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261209-164453",
+          "harnessGitCommit": "d341e869bea788f3cf1bd6ad990a942be1b659c2",
+          "runConfig": {
+            "experiment": "e6",
+            "args": [
+              "--scenario",
+              "stress-read",
+              "--repeats",
+              "3",
+              "--seed-scope",
+              "large",
+              "--api-cpus",
+              "0",
+              "1",
+              "--database-cpus",
+              "2",
+              "--nginx-cpu",
+              "3",
+              "--k6-cpus",
+              "2,3",
+              "--instances",
+              "1"
+            ],
+            "env": {
+              "STAGES": "250,500,750,1000,1250,1500,2000",
+              "STAGE_SECONDS": "60",
+              "RAMP_SECONDS": "10",
+              "CINEMA_RATELIMIT_ENABLED": "false"
+            }
+          },
+          "applications": [
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T16:53:41.398027+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "stress-read",
+              "levels": [
+                null
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": "STAGES x STAGE_SECONDS plus ramps",
+              "stressStages": "250,500,750,1000,1250,1500,2000",
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "topology": {
+                "instances": 1,
+                "loadBalancer": "nginx round-robin, keepalive 64, max_fails=0, proxy_next_upstream off",
+                "instancePorts": [
+                  8081
+                ],
+                "apiCpus": [
+                  "0"
+                ],
+                "nginxCpu": "3",
+                "k6Cpus": "2,3",
+                "databaseCpus": "2",
+                "databaseProcessesPinned": 6
+              },
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261209-171920",
+          "harnessGitCommit": "d341e869bea788f3cf1bd6ad990a942be1b659c2",
+          "runConfig": {
+            "experiment": "e6",
+            "args": [
+              "--scenario",
+              "contention",
+              "--repeats",
+              "3",
+              "--levels",
+              "10",
+              "25",
+              "50",
+              "--api-cpus",
+              "0",
+              "1",
+              "--database-cpus",
+              "2",
+              "--nginx-cpu",
+              "3",
+              "--k6-cpus",
+              "2,3",
+              "--instances",
+              "2"
+            ],
+            "env": {
+              "CINEMA_RATELIMIT_ENABLED": "false"
+            }
+          },
+          "applications": [
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T17:21:32.784998+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "contention",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 0,
+              "measureSeconds": "one iteration per VU",
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "topology": {
+                "instances": 2,
+                "loadBalancer": "nginx round-robin, keepalive 64, max_fails=0, proxy_next_upstream off",
+                "instancePorts": [
+                  8081,
+                  8082
+                ],
+                "apiCpus": [
+                  "0",
+                  "1"
+                ],
+                "nginxCpu": "3",
+                "k6Cpus": "2,3",
+                "databaseCpus": "2",
+                "databaseProcessesPinned": 6
+              },
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "e7": {
+      "sourceArchive": "cinema-phase2-matrix-results.zip",
+      "archiveBytes": 144762682,
+      "archiveSha256": "0627b09b1206697d0432d0f5a844eb305d3dac0d54b618056aa3ade1ed72e341",
+      "sessions": [
+        {
+          "session": "matrix-20261207-161758",
+          "harnessGitCommit": "99865657cbcce11d51c3cbddaf2c38d7fe935bb2",
+          "applications": [
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T16:19:27.894670+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "hot-showtime",
+              "levels": [
+                25,
+                50,
+                75,
+                100
+              ],
+              "levelUnit": "bookings per second",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "hot",
+                "movies": 950
+              }
+            },
+            {
+              "appRef": "phase-2-idempotency",
+              "appGitCommit": "87960fe52e8e6ad548e3812b1f79a17ffbe0f15a",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T16:51:53.150546+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "hot-showtime",
+              "levels": [
+                25,
+                50,
+                75,
+                100
+              ],
+              "levelUnit": "bookings per second",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "hot",
+                "movies": 950
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261207-172301",
+          "harnessGitCommit": "99865657cbcce11d51c3cbddaf2c38d7fe935bb2",
+          "applications": [
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T17:24:20.362402+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "booking",
+              "levels": [
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            },
+            {
+              "appRef": "phase-2-idempotency",
+              "appGitCommit": "87960fe52e8e6ad548e3812b1f79a17ffbe0f15a",
+              "status": "completed",
+              "startedAtUtc": "2026-12-07T17:33:19.272389+00:00",
+              "postgresServer": "16.15 (from api.log)",
+              "scenario": "booking",
+              "levels": [
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "final": {
+      "sourceArchive": "cinema-phase2-matrix-results.zip",
+      "archiveBytes": 1196263243,
+      "archiveSha256": "745bb103265a517336f20d8b0f42c26c37ef29a1c37f3f3dc0cb7761814411b1",
+      "sessions": [
+        {
+          "session": "matrix-20261208-154529",
+          "harnessGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+          "runConfig": {
+            "experiment": "final",
+            "args": [
+              "--scenario",
+              "booking",
+              "--repeats",
+              "3",
+              "--levels",
+              "10",
+              "25",
+              "50"
+            ],
+            "env": {}
+          },
+          "applications": [
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "completed",
+              "startedAtUtc": "2026-12-08T15:47:04.255071+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "booking",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            },
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "completed",
+              "startedAtUtc": "2026-12-08T16:11:10.838874+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "booking",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261208-163357",
+          "harnessGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+          "runConfig": {
+            "experiment": "final",
+            "args": [
+              "--scenario",
+              "stress-read",
+              "--repeats",
+              "3",
+              "--seed-scope",
+              "large"
+            ],
+            "env": {
+              "STAGES": "500,750,1000,1250,1500,2000,2500",
+              "STAGE_SECONDS": "60",
+              "RAMP_SECONDS": "10",
+              "CINEMA_RATELIMIT_ENABLED": "false"
+            }
+          },
+          "applications": [
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "completed",
+              "startedAtUtc": "2026-12-08T16:38:41.654837+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "stress-read",
+              "levels": [
+                null
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": "STAGES x STAGE_SECONDS plus ramps",
+              "stressStages": "500,750,1000,1250,1500,2000,2500",
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            },
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "completed",
+              "startedAtUtc": "2026-12-08T17:09:42.518254+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "stress-read",
+              "levels": [
+                null
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": "STAGES x STAGE_SECONDS plus ramps",
+              "stressStages": "500,750,1000,1250,1500,2000,2500",
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261208-173624",
+          "harnessGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+          "runConfig": {
+            "experiment": "final",
+            "args": [
+              "--scenario",
+              "overload",
+              "--repeats",
+              "3",
+              "--levels",
+              "1500",
+              "2000",
+              "--seed-scope",
+              "large"
+            ],
+            "env": {}
+          },
+          "applications": [
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "completed",
+              "startedAtUtc": "2026-12-08T17:41:32.582736+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "overload",
+              "levels": [
+                1500,
+                2000
+              ],
+              "levelUnit": "requests per second",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            },
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "completed",
+              "startedAtUtc": "2026-12-08T18:03:09.863199+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "overload",
+              "levels": [
+                1500,
+                2000
+              ],
+              "levelUnit": "requests per second",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261208-181926",
+          "harnessGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+          "runConfig": {
+            "experiment": "final",
+            "args": [
+              "--scenario",
+              "overload-spike",
+              "--repeats",
+              "3",
+              "--seed-scope",
+              "large"
+            ],
+            "env": {
+              "BASE_RATE": "500",
+              "SPIKE_RATE": "2000"
+            }
+          },
+          "applications": [
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "completed",
+              "startedAtUtc": "2026-12-08T18:24:47.960148+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "overload-spike",
+              "levels": [
+                null
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": "BEFORE + SPIKE + AFTER seconds",
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            },
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "completed",
+              "startedAtUtc": "2026-12-08T18:43:05.275311+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "overload-spike",
+              "levels": [
+                null
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": "BEFORE + SPIKE + AFTER seconds",
+              "stressStages": null,
+              "cpuModel": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "final-extra": {
+      "sourceArchive": "cinema-phase2-matrix-results.zip",
+      "archiveBytes": 348278892,
+      "archiveSha256": "e8762c4f93c3851eb40b26b484c18b67ac232ec3b2b080d1351a655b987f0502",
+      "sessions": [
+        {
+          "session": "matrix-20261209-145620",
+          "harnessGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+          "runConfig": {
+            "experiment": "final-extra",
+            "args": [
+              "--scenario",
+              "contention",
+              "--repeats",
+              "3",
+              "--levels",
+              "10",
+              "25",
+              "50"
+            ],
+            "env": {
+              "CINEMA_RATELIMIT_ENABLED": "false"
+            }
+          },
+          "applications": [
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T14:57:45.625851+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "contention",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 0,
+              "measureSeconds": "one iteration per VU",
+              "stressStages": null,
+              "cpuModel": "AMD EPYC 7B12",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            },
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T14:58:53.177118+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "contention",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 0,
+              "measureSeconds": "one iteration per VU",
+              "stressStages": null,
+              "cpuModel": "AMD EPYC 7B12",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261209-145901",
+          "harnessGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+          "runConfig": {
+            "experiment": "final-extra",
+            "args": [
+              "--scenario",
+              "contention",
+              "--repeats",
+              "3",
+              "--levels",
+              "10",
+              "25",
+              "50"
+            ],
+            "env": {}
+          },
+          "applications": [
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T14:59:59.384928+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "contention",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 0,
+              "measureSeconds": "one iteration per VU",
+              "stressStages": null,
+              "cpuModel": "AMD EPYC 7B12",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            },
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "failed",
+              "startedAtUtc": "2026-12-09T15:01:06.070491+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "contention",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 0,
+              "measureSeconds": "one iteration per VU",
+              "stressStages": null,
+              "cpuModel": "AMD EPYC 7B12",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261209-150115",
+          "harnessGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+          "runConfig": {
+            "experiment": "final-extra",
+            "args": [
+              "--scenario",
+              "hot-showtime",
+              "--repeats",
+              "3",
+              "--levels",
+              "25",
+              "50",
+              "75",
+              "100",
+              "150",
+              "200"
+            ],
+            "env": {
+              "CINEMA_RATELIMIT_ENABLED": "false"
+            }
+          },
+          "applications": [
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T15:02:08.405760+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "hot-showtime",
+              "levels": [
+                25,
+                50,
+                75,
+                100,
+                150,
+                200
+              ],
+              "levelUnit": "bookings per second",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "AMD EPYC 7B12",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "hot",
+                "movies": 950
+              }
+            },
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T15:49:28.719770+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "hot-showtime",
+              "levels": [
+                25,
+                50,
+                75,
+                100,
+                150,
+                200
+              ],
+              "levelUnit": "bookings per second",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "AMD EPYC 7B12",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "hot",
+                "movies": 950
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261209-163520",
+          "harnessGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+          "runConfig": {
+            "experiment": "final-extra",
+            "args": [
+              "--scenario",
+              "overlap",
+              "--repeats",
+              "3",
+              "--levels",
+              "25",
+              "50"
+            ],
+            "env": {
+              "CINEMA_RATELIMIT_ENABLED": "false"
+            }
+          },
+          "applications": [
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T16:36:27.409704+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "overlap",
+              "levels": [
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 0,
+              "measureSeconds": 60,
+              "stressStages": null,
+              "cpuModel": "AMD EPYC 7B12",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            },
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T16:43:41.111072+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "overlap",
+              "levels": [
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 0,
+              "measureSeconds": 60,
+              "stressStages": null,
+              "cpuModel": "AMD EPYC 7B12",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "all",
+                "movies": 950
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261209-164950",
+          "harnessGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+          "runConfig": {
+            "experiment": "final-extra",
+            "args": [
+              "--scenario",
+              "bookings-read",
+              "--repeats",
+              "3",
+              "--levels",
+              "10",
+              "25",
+              "50"
+            ],
+            "env": {
+              "CINEMA_RATELIMIT_ENABLED": "false"
+            }
+          },
+          "applications": [
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T16:53:38.777286+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "bookings-read",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "AMD EPYC 7B12",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            },
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T17:20:06.807846+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "bookings-read",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "AMD EPYC 7B12",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            }
+          ]
+        },
+        {
+          "session": "matrix-20261209-174246",
+          "harnessGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+          "runConfig": {
+            "experiment": "final-extra",
+            "args": [
+              "--scenario",
+              "admin-bookings-read",
+              "--repeats",
+              "3",
+              "--levels",
+              "10",
+              "25",
+              "50"
+            ],
+            "env": {
+              "CINEMA_RATELIMIT_ENABLED": "false"
+            }
+          },
+          "applications": [
+            {
+              "appRef": "phase-1-baseline",
+              "appGitCommit": "ad9548ad22e0cb9eef7bb7a4dc5cfd2070e225b8",
+              "status": "completed",
+              "startedAtUtc": "2026-12-09T17:46:41.911787+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "admin-bookings-read",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "AMD EPYC 7B12",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            },
+            {
+              "appRef": "phase-2-final",
+              "appGitCommit": "93c2e6751a293f04d556c3ad775c1d4fd1fa63e2",
+              "status": "failed",
+              "startedAtUtc": "2026-12-09T18:13:01.988538+00:00",
+              "postgresServer": "16.16 (from api.log)",
+              "scenario": "admin-bookings-read",
+              "levels": [
+                10,
+                25,
+                50
+              ],
+              "levelUnit": "VUs",
+              "repeats": 3,
+              "warmupSeconds": 30,
+              "measureSeconds": 120,
+              "stressStages": null,
+              "cpuModel": "AMD EPYC 7B12",
+              "logicalCpuCount": 4,
+              "containerCpuQuota": 4.0,
+              "totalRamMiB": 32098.9,
+              "containerRamLimitMiB": 30720.0,
+              "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+              "python": "3.13.18",
+              "k6": "k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)",
+              "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+              "psql": "psql (PostgreSQL) 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+              "seed": {
+                "scope": "large",
+                "movies": 950,
+                "bookingSeatRows": 200957,
+                "bookings": 45372
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

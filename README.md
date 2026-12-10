@@ -195,22 +195,12 @@ Kết quả áp dụng cho điều kiện tải đã đo; chưa xác định t�
 
 [CSV 18 lượt](docs/phase-1/performance/kaggle-cpu-2026-10-29-summary.csv) · [Môi trường và ngưỡng từng lượt](docs/phase-1/performance/kaggle-cpu-2026-10-29-evidence.json) · [Notebook](load-test/cinema-kaggle-cpu.ipynb) · [Hướng dẫn chạy k6](load-test/README.md)
 
-## 8. Demo Pha 2: hai instance và Grafana
+## 8. Kết quả Pha 2
 
-```powershell
-.\load-test\local\start-scale.ps1 -Observability
-.\load-test\local\verify-scale.ps1 -Observability
-```
-
-API qua nginx: http://127.0.0.1:8080. Grafana: http://127.0.0.1:3000/d/cinema-phase2
-(mặc định `admin` / `cinema-local-1234`). Hai API dùng chung PostgreSQL;
-Prometheus lấy metric riêng từng instance và dashboard được provision tự động.
-Bộ công cụ này chạy độc lập với E7, không yêu cầu source idempotency.
-
-Xem [hướng dẫn compose, cấu hình và dashboard](docs/phase-2/demo-scale-observability.md).
+[Xem báo cáo Pha 2](https://github.com/taclna/BTL-1-21-phase-2/blob/docs/phase-2-results/docs/phase-2/bao-cao-phase-2.md).
 
 ## 9. Tài liệu liên quan
 
 - [Đặc tả hệ thống](docs/phase-1/SPEC.md)
 - [Quyết định kiến trúc modular monolith](docs/phase-1/adr/001-modular-monolith-3-tier.md)
-- Pha 2: [kế hoạch](docs/phase-2/ke-hoach.md) · [phân công 5 tuần](docs/phase-2/work_plan.md) · [E1 tranh ghế](docs/phase-2/e1-tranh-ghe.md) · ADR [002](docs/phase-2/adr/002-kiem-soat-tranh-ghe.md), [003](docs/phase-2/adr/003-cache-doc.md), [004](docs/phase-2/adr/004-rate-limiting.md), [005](docs/phase-2/adr/005-mo-rong-ngang.md), [006](docs/phase-2/adr/006-idempotency-booking.md)
+- Pha 2: [kết quả đo](docs/phase-2/ket-qua.md) · [kế hoạch](docs/phase-2/ke-hoach.md) · [phân công 5 tuần](docs/phase-2/work_plan.md) · [E1 tranh ghế](docs/phase-2/e1-tranh-ghe.md) · ADR [002](docs/phase-2/adr/002-kiem-soat-tranh-ghe.md), [003](docs/phase-2/adr/003-cache-doc.md), [004](docs/phase-2/adr/004-rate-limiting.md), [005](docs/phase-2/adr/005-mo-rong-ngang.md), [006](docs/phase-2/adr/006-idempotency-booking.md)

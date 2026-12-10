@@ -258,12 +258,17 @@ def process_group(root_pid, table):
     return {pid: table[pid] for pid in pids if pid in table}
 
 
-def sample_resources(k6_pid, api_pid, db_pid, writer, previous, previous_time, cpu_count):
+def sample_resources(k6_pid, api_pids, db_pid, writer, previous, previous_time, cpu_count):
+    """Sample CPU and RSS per group; the API group sums every instance (E6 runs two)."""
     now = time.monotonic()
     table = proc_table()
     timestamp = dt.datetime.now(dt.timezone.utc).isoformat()
-    for name, pid in (("api", api_pid), ("database", db_pid), ("k6", k6_pid)):
-        group = process_group(pid, table)
+    if isinstance(api_pids, int):
+        api_pids = (api_pids,)
+    for name, pids in (("api", api_pids), ("database", (db_pid,)), ("k6", (k6_pid,))):
+        group = {}
+        for pid in pids:
+            group.update(process_group(pid, table))
         ticks = sum(values[1] for values in group.values())
         rss_kib = sum(values[2] for values in group.values())
         last_ticks = previous.get(name, ticks)
@@ -364,7 +369,8 @@ def parse_args(argv=None):
     parser.add_argument("--k6", default=os.environ.get("K6", "k6"))
     parser.add_argument("--levels", type=int, nargs="+", default=(10, 25, 50))
     parser.add_argument("--repeats", type=int, default=3)
-    parser.add_argument("--api-pid", type=int, default=int(os.environ.get("API_PID", "0")))
+    parser.add_argument("--api-pid", type=int, nargs="+", default=[int(os.environ.get("API_PID", "0"))],
+                        help="API process id; give one per instance when several run behind nginx")
     parser.add_argument("--database-pid", type=int, default=int(os.environ.get("DATABASE_PID", "0")))
     parser.add_argument("--psql", default=os.environ.get("PSQL", "psql"),
                         help="psql executable used for monitoring (default: psql)")
@@ -470,7 +476,7 @@ def main():
         "java": version(["java", "-version"]),
         "postgres": version(["postgres", "--version"]),
         "psql": version([args.psql, "--version"]),
-        "apiPid": args.api_pid or None,
+        "apiPid": (args.api_pid[0] or None) if len(args.api_pid) == 1 else args.api_pid,
         "databasePid": args.database_pid or None,
         "resourceNote": "summed RSS can double-count shared pages; CPU is normalized to logical CPUs",
         "monitoring": {

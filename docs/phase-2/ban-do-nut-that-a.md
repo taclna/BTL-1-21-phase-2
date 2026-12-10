@@ -1,7 +1,7 @@
 # Bản đồ nút thắt của phương án A
 
 > Sản phẩm của CP2 ([work_plan.md](work_plan.md) GĐ2) · Người 2 · 01/12/2026 (cập nhật cùng ngày với lượt thử E2)\
-> Trạng thái: **sơ bộ**, từ hai lượt chạy thử trên Kaggle. Đủ để chốt mức tải cho GĐ4, chưa phải số liệu chính thức.\
+> Trạng thái: **sơ bộ**, từ hai lượt chạy thử trên Kaggle. Đủ để chốt mức tải cho GĐ4. Số liệu chính thức ở [ket-qua.md](ket-qua.md).\
 > Số liệu từng lượt: [lượt thử A](performance/trial-2026-12-01-a-summary.csv) · [lượt thử E2](performance/trial-2026-12-01-e2-summary.csv)
 
 ## 1. Tóm tắt

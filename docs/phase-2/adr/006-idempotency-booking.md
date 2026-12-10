@@ -1,7 +1,7 @@
 # ADR-006: Idempotency cho thao tác tạo booking
 
-- Trạng thái: Proposed, triển khai trong Pha 2 dưới dạng thí nghiệm E7 (quyết định 20/11/2026)
-- Ngày: 2026-11-16, bổ sung 2026-11-20
+- Trạng thái: Accepted, triển khai trong Pha 2 dưới dạng thí nghiệm E7
+- Ngày: 2026-11-16, bổ sung 2026-11-20, chốt 2026-12-08
 - Liên quan: [kế hoạch Pha 2, mục E7](../ke-hoach.md#11-e7-idempotency-cho-tạo-booking), [ADR-002](002-kiem-soat-tranh-ghe.md), [E1](../e1-tranh-ghe.md)
 
 ## Bối cảnh
@@ -33,7 +33,7 @@ Thiết kế phải hoạt động khi chạy một hoặc nhiều API instance 
 | 4 | Lưu key trong PostgreSQL cùng transaction tạo booking | Atomic với booking; hoạt động với nhiều replica; không thêm hạ tầng | Thêm bảng, index, query và chính sách lưu giữ dữ liệu |
 | 5 | Client tự cấp `bookingId` | Có thể tận dụng primary key để chống trùng | Làm lộ chi tiết định danh persistence trong API và vẫn cần kiểm tra cùng ID có cùng payload hay không |
 
-## Quyết định đề xuất
+## Quyết định
 
 Chọn phương án 4: lưu idempotency key trong PostgreSQL và xử lý nó trong cùng transaction với việc tạo booking.
 
@@ -165,12 +165,12 @@ Không dùng `userId`, `bookingId` hoặc idempotency key làm metric label vì 
 
 ## Trạng thái triển khai
 
-E7 đã được triển khai trên nhánh `feature/phase2-idempotency` với migration V11, claim key bằng PostgreSQL upsert, payload hash, HTTP contract, error envelope và metrics.
+E7 đã có trong `phase-2-final` và `main`, với migration V11, claim key bằng PostgreSQL upsert, payload hash, HTTP contract, error envelope và metrics.
 
 Quyết định 20/11/2026: triển khai **trong Pha 2** dưới dạng thí nghiệm E7, không nằm trong Bước 0.
 
 - Từ GĐ1, mọi script k6 gửi `Idempotency-Key` cho mỗi `POST /bookings`. Phiên bản chưa có ADR này bỏ qua header, nên A, B, C của E1 vẫn chạy cùng contract.
-- Sau khi đủ 10 test chấp nhận, code sẽ được gắn tag riêng `phase-2-idempotency`, tách từ `phase-1-baseline`. Người 1 làm, Người 4 review.
-- Test tự động 1, 2, 4–10 và concurrency dùng chung PostgreSQL đã pass. `load-test/idempotency.js` đã sẵn sàng chạy test 3 qua nginx/hai API instance; lượt chạy hạ tầng thực tế chưa được ghi nhận.
-- Đo overhead bằng cách so tag này với `phase-1-baseline` trong cùng phiên Kaggle (xem [kế hoạch mục 11](../ke-hoach.md#11-e7-idempotency-cho-tạo-booking)).
-- Chuyển sang Accepted khi 10 test chấp nhận pass; khi đó ghép vào `phase-2-final`.
+- Bản đo riêng là tag `phase-2-idempotency`, tách từ `phase-1-baseline`.
+- Test tự động 1, 2, 4–10 và concurrency dùng chung PostgreSQL đã pass. Test 3 pass trên bản ghép với hai API sau nginx ở máy local (`load-test/local/verify-e7-multi-instance.ps1`): 10 request đồng thời cùng key cho một `201`, chín `200` có `Idempotency-Replayed: true` và đúng một booking.
+- Overhead so với `phase-1-baseline` trong cùng phiên Kaggle ([kết quả mục 9](../ket-qua.md#9-e7-idempotency)): không khác biệt rõ ở S2 25–75 booking/s và S3 50 VU. Ở S2 100 booking/s, khi khóa suất của A đã bão hòa, số booking/s giảm 5,8% (96,2 → 90,7).
+- Chưa đo: lượt retry dưới tải và số query mỗi request tạo booking.

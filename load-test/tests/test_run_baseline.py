@@ -1,6 +1,7 @@
 import importlib.util
 import pathlib
 import unittest
+from unittest import mock
 
 
 MODULE_PATH = pathlib.Path(__file__).resolve().parents[1] / "run-baseline.py"
@@ -10,6 +11,24 @@ SPEC.loader.exec_module(run_baseline)
 
 
 class RunBaselineTest(unittest.TestCase):
+
+    def test_api_cpu_sums_every_instance(self):
+        table = {10: (1, 100, 1024), 11: (10, 50, 0), 20: (1, 200, 2048), 30: (1, 0, 0), 40: (1, 0, 0)}
+        rows = []
+        writer = type("Writer", (), {"writerow": lambda self, row: rows.append(row)})()
+        previous = {"api": 0, "database": 0, "k6": 0}
+        with mock.patch.object(run_baseline, "proc_table", return_value=table),                 mock.patch.object(run_baseline.os, "sysconf", return_value=100, create=True):
+            run_baseline.sample_resources(40, [10, 20], 30, writer, previous, 0.0, 1)
+        api = next(row for row in rows if row["group"] == "api")
+        self.assertEqual(3, api["processCount"])
+        self.assertEqual(350, previous["api"])
+        self.assertEqual(3.0, api["summedRssMiB"])
+
+    def test_api_pid_accepts_one_value_per_instance(self):
+        _parser, args = run_baseline.parse_args(["--api-pid", "11", "22"])
+        self.assertEqual([11, 22], args.api_pid)
+        _parser, args = run_baseline.parse_args(["--api-pid", "11"])
+        self.assertEqual([11], args.api_pid)
 
     def test_parse_args_accepts_overlap_scenario(self):
         _parser, args = run_baseline.parse_args(["--scenario", "overlap", "--levels", "25", "50"])
