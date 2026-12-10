@@ -22,7 +22,7 @@ Dùng phương án 2 với **32 request đồng thời**, chờ tối đa **50 m
 
 Con số 32 đến từ lượt thử CP2 của phương án A: ở mức bền vững 1000 req/s, p95 khoảng 30 ms, tức khoảng 30 request đang xử lý cùng lúc. Cách tính đầy đủ nằm trong `application.yml`.
 
-Số liệu (trung vị 3 lượt, mỗi cặp so với baseline cùng phiên, chi tiết ở [kết quả mục 5](../ket-qua.md#5-e3-rate-limiting) và [mục 9](../ket-qua.md#9-bản-ghép-phase-2-final)):
+Số liệu (trung vị 3 lượt, mỗi cặp so với baseline cùng phiên, chi tiết ở [kết quả mục 5](../ket-qua.md#5-e3-rate-limiting) và [mục 10](../ket-qua.md#10-bản-ghép-phase-2-final)):
 
 | Tải S6 | Bản | Request thành công/s | p95 request được nhận (ms) | 429 |
 |---|---|---|---|---|
@@ -43,5 +43,6 @@ Ràng buộc:
 
 - Khi quá tải, một phần request hợp lệ nhận 429 và client phải thử lại theo `Retry-After`.
 - Thời gian hồi phục sau spike không khác biệt rõ so với baseline.
+- Limiter cũng chặn các đợt tăng ngắn, không chỉ quá tải kéo dài: khi 50 người cùng đặt một ghế (S1 50 VU), 2/3 lượt có 1–4 request nhận `429` thay vì `409`. Vẫn đúng một booking thắng ([kết quả mục 10](../ket-qua.md#10-bản-ghép-phase-2-final)).
 - Giới hạn 32 được chọn khi chưa có cache và chưa chỉnh lại cho bản ghép. Nếu đổi, cần chạy lại S6.
 - Giới hạn tính theo từng instance, nên hai instance cho phép tổng cộng 64 request đồng thời.

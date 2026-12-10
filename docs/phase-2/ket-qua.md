@@ -11,13 +11,14 @@
 | E2 cache đọc | Tải đọc bền vững 1000 → 1500 req/s; CPU của DB ở 1000 req/s giảm từ 23,4% xuống 4,6% | Giữ, [ADR-003](adr/003-cache-doc.md) |
 | E3 rate limiting | Khi quá tải, p95 của request được nhận giảm 71–80%, đổi lại số request thành công giảm 21–24% | Giữ, chấp nhận đánh đổi, [ADR-004](adr/004-rate-limiting.md) |
 | E4 sửa N+1 | Danh sách booking của khách ở 50 VU: p95 170 → 18 ms. Danh sách của Admin vẫn chậm | Giữ; danh sách Admin cần xử lý thêm |
-| E5 metrics | So bật với tắt export metrics trên `phase-2-final`: không thấy overhead ở tải thường. Gần bão hòa (1250 req/s), p95 khi bật tăng 17,9 → 28,4 ms, nhưng chỉ có một cặp lượt và có dấu hiệu máy thay đổi theo thời gian | Giữ metrics bật; cần đo lại S5 theo thứ tự ngược |
+| E5 metrics | So bật với tắt export metrics trên `phase-2-final`, hai phiên: không đo được overhead vượt nhiễu, cả ở tải thường lẫn gần bão hòa | Giữ metrics bật |
+| E6 nhiều instance | `phase-2-final` qua nginx: throughput tối đa 1 → 2 instance tăng khoảng 1,5 lần (1103 → 1640 req/s); S1 qua 2 instance vẫn đúng một booking thắng | Chạy được nhiều instance; Redis chưa đo, [ADR-005](adr/005-mo-rong-ngang.md) |
 | E7 idempotency | Không khác biệt rõ ở tải thường; khi suất hot đã bão hòa, số booking/s giảm 5,8% | Giữ vì tính đúng, [ADR-006](adr/006-idempotency-booking.md) |
-| **Bản ghép `phase-2-final`** | Tải đọc bền vững **750 → 1500 req/s**; khi quá tải liên tục, số request thành công tăng **60–78%** và p95 giảm 86–89% | Đã merge vào `main` |
+| **Bản ghép `phase-2-final`** | Tải đọc bền vững **750 → 1500 req/s**; khi quá tải liên tục, số request thành công tăng **60–78%** và p95 giảm 86–89%; suất hot ở 200 booking/s: 134 → 200 booking/s | Đã merge vào `main` |
 
-Không lượt đo nào có lỗi kỹ thuật, deadlock hay vi phạm tính đúng theo bộ đếm của k6 và PostgreSQL, trừ một check nằm ngoài cửa sổ đo của E5 ([mục 7](#7-e5-overhead-của-metrics)).
+Không lượt đo nào có deadlock, bán trùng ghế hay lỗi kỹ thuật. Có ba ngoại lệ về check của k6, đều đã giải thích: một check ngoài cửa sổ đo của E5 ([mục 7](#7-e5-overhead-của-metrics)); S1 ở 50 VU khi **bật** rate limit nhận một số `429` thay vì `409` ([mục 10](#10-bản-ghép-phase-2-final)); danh sách Admin ở 50 VU vượt ngưỡng p95 500 ms.
 
-Chưa đo: nhiều replica (E6) và một số phần nhỏ khác, xem [mục 10](#10-giới-hạn-và-phần-chưa-đo).
+Chưa đo: phương án Redis của E6 và một số phần nhỏ khác, xem [mục 11](#11-giới-hạn-và-phần-chưa-đo).
 
 ## 2. Cách đo
 
@@ -32,10 +33,13 @@ Mọi số liệu chạy bằng `load-test/run-matrix.py` qua [notebook Kaggle](
 | E3 | `phase-2-ratelimit` (`964581f`) | S6: 1500/2000 req/s; spike 500→2000→500 req/s | Intel Xeon 2,2 GHz | `c086baa` |
 | E4 | `phase-2-query` (`1dc8fa8`) | `bookings-read`, `admin-bookings-read`: 10/25/50 VU | Intel Xeon 2,2 GHz | `3759f88` |
 | E5 | Không so baseline: `phase-2-final` (`93c2e67`) bật và tắt export metrics | S3: 50 VU; S5: 500–2500 req/s, tắt limiter | Intel Xeon 2,2 GHz | `93c2e67` |
+| E5 phiên 2 | Không so baseline: `phase-2-final` bật/tắt export metrics | S5: 500–2500 req/s, tắt limiter, thứ tự bật → tắt → tắt → bật | Intel Xeon 2,2 GHz | `93c2e67` |
+| E6 | Không so baseline: `phase-2-final` với 1 và 2 instance qua nginx | S5: 250–2000 req/s, tắt limiter, thứ tự 1 → 2 → 2 → 1; S1 qua 2 instance: 10/25/50 VU | Intel Xeon 2,2 GHz | `d341e86` (nhánh `docs/phase-2-results`) |
 | E7 | `phase-2-idempotency` (`87960fe`) | S2: 25/50/75/100 booking/s; S3: 50 VU | Intel Xeon 2,2 GHz | `9986565` |
 | Final | `phase-2-final` (`93c2e67`) | S3: 10/25/50 VU; S5: 500–2500 req/s; S6: 1500/2000 req/s và spike | Intel Xeon 2,2 GHz | `93c2e67` |
+| Final bổ sung | `phase-2-final` (`93c2e67`) | S1: 10/25/50 VU (tắt và bật limiter); S2: 25–200 booking/s; S4: 25/50 VU; danh sách booking: 10/25/50 VU; tắt limiter trừ một lượt S1 | AMD EPYC 7B12 | `93c2e67` |
 
-S5, S6 và hai kịch bản của E4 dùng dataset `large`: 600 suất, 45.372 booking, khoảng 201.000 dòng `booking_seats` (30% đã hủy).
+S5, S6, E6 và hai kịch bản của E4 dùng dataset `large`: 600 suất, 45.372 booking, khoảng 201.000 dòng `booking_seats` (30% đã hủy).
 
 **Cách đọc số liệu:**
 
@@ -84,7 +88,7 @@ Khi gửi 200 booking/s, A chỉ hoàn thành 72 / 81 booking/s, B đạt 193 / 
 **Kết luận: chọn B.** B và C gần ngang nhau ở S2, và quy tắc đã định là ưu tiên phương án đơn giản hơn. Đánh đổi:
 
 - C tốt hơn B ở S4 (p95 52–59 ms so với 70–71 ms).
-- Ở S3 50 VU, GET p95 của B kém A rõ trong một phiên (17,5 → 21,4 ms). Bản ghép có cache không còn hiện tượng này ([mục 9](#9-bản-ghép-phase-2-final)).
+- Ở S3 50 VU, GET p95 của B kém A rõ trong một phiên (17,5 → 21,4 ms). Bản ghép có cache không còn hiện tượng này ([mục 10](#10-bản-ghép-phase-2-final)).
 
 ## 4. E2: cache đọc
 
@@ -154,9 +158,9 @@ Giới hạn 32 request đồng thời, chờ tối đa 50 ms rồi trả 429. S
 
 ## 7. E5: overhead của metrics
 
-So `phase-2-final` với chính nó trong cùng một phiên: lượt **bật** giữ cấu hình của tag, lượt **tắt** đặt `MANAGEMENT_PROMETHEUS_METRICS_EXPORT_ENABLED=false`. Lượt bật được runner lấy mẫu `/actuator/prometheus` mỗi 5 giây như mọi lượt đo khác; lượt tắt không lấy mẫu vì endpoint không còn. Micrometer vẫn ghi metric vào registry trong bộ nhớ ở cả hai lượt, nên phép đo này tách được chi phí của registry Prometheus và việc scrape, không phải của toàn bộ việc đo đạc. Thứ tự chạy: S3 bật → S3 tắt → S5 tắt → S5 bật.
+So `phase-2-final` với chính nó: lượt **bật** giữ cấu hình của tag, lượt **tắt** đặt `MANAGEMENT_PROMETHEUS_METRICS_EXPORT_ENABLED=false`. Lượt bật được runner lấy mẫu `/actuator/prometheus` mỗi 5 giây như mọi lượt đo khác; lượt tắt không lấy mẫu vì endpoint không còn. Micrometer vẫn ghi metric vào registry trong bộ nhớ ở cả hai lượt, nên phép đo này tách được chi phí của registry Prometheus và việc scrape, không phải của toàn bộ việc đo đạc. Có hai phiên, cùng tag và cùng dataset.
 
-**S3, tải hỗn hợp ở 50 VU:**
+**Phiên 1, S3 ở 50 VU** (thứ tự bật → tắt):
 
 | Chỉ số | Bật | Tắt | Kết luận |
 |---|---|---|---|
@@ -164,27 +168,57 @@ So `phase-2-final` với chính nó trong cùng một phiên: lượt **bật** 
 | GET p95 (ms) | 4,74 (4,57–7,02) | 4,69 (4,66–6,53) | Không khác biệt rõ |
 | POST p95 (ms) | 15,6 (15,1–25,4) | 15,2 (15,0–23,5) | Không khác biệt rõ |
 
-**S5, tải đọc tăng dần, rate limit tắt** (p95 GET, ms; cột SLO là số lượt đạt trên 3):
+**S5, rate limit tắt** (p95 GET tính bằng ms; số sau dấu `·` là số lượt bền vững trên 3). Phiên 1 chạy tắt → bật. Phiên 2 chạy bật → tắt → tắt → bật để lệch theo thời gian chia đều cho hai bên.
 
-| Bậc (req/s) | Tắt | SLO | Bật | SLO | Kết luận về p95 |
-|---|---|---|---|---|---|
-| 500 | 4,0 (3,6–4,5) | 3/3 | 4,1 (3,8–4,4) | 3/3 | Không khác biệt rõ |
-| 750 | 4,6 (4,1–4,7) | 3/3 | 9,0 (4,8–12,1) | 3/3 | Không khác biệt rõ |
-| 1000 | 7,5 (6,4–11,4) | 3/3 | 11,4 (8,4–14,4) | 3/3 | Không khác biệt rõ |
-| 1250 | 17,9 (13,7–18,2) | 3/3 | 28,4 (22,6–30,7) | 2/3 | **Kém hơn khi bật** |
-| 1500 | 36,6 (33,7–41,7) | 2/3 | 52,7 (35,8–88,7) | 1/3 | Không khác biệt rõ |
-| 2000 | 83,1 (75,9–86,2) | 0/3 | 113,9 (79,6–116,2) | 0/3 | Không khác biệt rõ |
+| Bậc (req/s) | Phiên 1: tắt | Phiên 1: bật | Phiên 2: bật (1) | Phiên 2: tắt (2) | Phiên 2: tắt (3) | Phiên 2: bật (4) |
+|---|---|---|---|---|---|---|
+| 1000 | 7,5 · 3/3 | 11,4 · 3/3 | 8,4 · 3/3 | 12,0 · 3/3 | 10,1 · 2/3 | 16,4 · 1/3 |
+| 1250 | 17,9 · 3/3 | 28,4 · 2/3 | 18,0 · 3/3 | 34,1 · 2/3 | 27,6 · 2/3 | 27,2 · 2/3 |
+| 1500 | 36,6 · 2/3 | 52,7 · 1/3 | 39,6 · 1/3 | 65,2 · 0/3 | 44,0 · 1/3 | 48,5 · 0/3 |
+| Tối đa đạt được ở 2500 | 1710 | 1668 | 1815 | 1612 | 1672 | 1697 |
 
-Ở 2000 và 2500 req/s cả hai lượt đều bão hòa, đạt khoảng 1640–1780 req/s; chênh lệch số request đạt được nằm trong khoảng min–max.
+- **Ở tải thường không thấy overhead.** S3 50 VU chênh dưới 0,1% về throughput; p95 chênh nằm trong nhiễu.
+- **Gần bão hòa, chênh lệch đi theo thứ tự chạy chứ không theo metrics.** Ở phiên 1, lượt chạy sau (bật) chậm hơn rõ: p95 ở 1250 req/s tăng 58%. Ở phiên 2, lượt **bật chạy đầu tiên là nhanh nhất** (18,0 ms) còn lượt bật chạy cuối ngang hai lượt tắt ở giữa (27,2 so với 34,1 và 27,6 ms). Trung bình theo thứ tự ABBA ở 1250 req/s: bật 22,6 ms, tắt 30,9 ms.
+- Trong cả hai phiên, các lượt sau đều chậm hơn lượt đầu, kể cả CPU của PostgreSQL dù metrics không gửi thêm query nào. Nghĩa là máy Kaggle chậm dần theo thời gian, và đó là nguồn chênh lệch chính.
+- Lượt 1 của S3 bật ở phiên 1 có 1 check status sai trên 76.025 request, nằm ngoài cửa sổ đo; mọi check trong cửa sổ đo đều đạt. `api.log` không có lỗi.
 
-- **Ở tải thường không thấy overhead.** Ở S3 50 VU, throughput chênh dưới 0,1% và p95 chênh nằm trong nhiễu, dưới ngưỡng 5% của kế hoạch.
-- **Gần điểm bão hòa, lượt bật chậm hơn.** Ở 1250 req/s, p95 tăng 58% (17,9 → 28,4 ms) và tải bền vững tối đa giảm từ 1250 xuống 1000 req/s. Chênh lệch này vượt ngưỡng 5%.
-- **Chưa đủ để quy hết cho metrics.** Ở S5 chỉ có một cặp lượt, và lượt bật chạy sau lượt tắt. CPU của PostgreSQL ở lượt bật cao hơn 20–30% ở mọi bậc (ví dụ 4,7% → 6,1% ở 1250 req/s), dù metrics không gửi thêm query nào, nên một phần chênh lệch nhiều khả năng do máy thay đổi theo thời gian. CPU của API chỉ chênh khoảng 1 điểm phần trăm. Phiên `final` (metrics bật) vẫn chịu được 1500 req/s.
-- Lượt 1 của S3 khi bật có 1 check status sai trên 76.025 request, nằm ngoài cửa sổ đo; mọi check trong cửa sổ đo đều đạt. `api.log` không có lỗi.
+**Kết luận: giữ metrics bật.** Không đo được overhead vượt nhiễu ở cả tải thường lẫn gần bão hòa, nên chưa cần giảm số nhãn. Chênh 58% ở phiên 1 là do thứ tự chạy, không phải do metrics. Phép đo cho thấy độ nhạy: với 3 lượt mỗi bên trên máy này, chỉ phát hiện được chênh lệch lớn hơn khoảng 20–30% ở gần bão hòa; overhead nhỏ hơn mức đó không loại trừ được.
 
-**Kết luận: giữ metrics bật.** Không thấy overhead ở tải thường. Ở gần bão hòa, kết quả vượt ngưỡng 5% nhưng chưa tách được khỏi lệch theo thời gian. Theo kế hoạch, bước tiếp theo là đo lại S5 theo thứ tự bật → tắt; nếu vẫn vượt 5% thì giảm số nhãn của `http.server.requests` rồi đo lại. Profile đo không bật histogram, nên số nhãn hiện đã ở mức thấp.
+## 8. E6: nhiều instance
 
-## 8. E7: idempotency
+`phase-2-final` chạy S5 (rate limit tắt) qua nginx với 1 và 2 instance, thứ tự 1 → 2 → 2 → 1. Cấu hình 1 instance cũng đi qua nginx để overhead của proxy như nhau. Mỗi tiến trình được ghim CPU bằng `taskset`:
+
+| CPU logic | 1 instance | 2 instance |
+|---|---|---|
+| 0 | API 1 | API 1 |
+| 1 | trống | API 2 |
+| 2 | PostgreSQL, k6 | PostgreSQL, k6 |
+| 3 | nginx, k6 | nginx, k6 |
+
+`lscpu` cho thấy 4 vCPU chỉ là **2 core vật lý**: CPU 0 và 2 chung core 0, CPU 1 và 3 chung core 1. Vì vậy API 1 dùng chung core vật lý với PostgreSQL, API 2 dùng chung với nginx, và k6 chạy trên cả hai. Mỗi API chỉ thấy 1 CPU nên JVM chọn Serial GC; Hikari 10 connection mỗi instance, nên 2 instance có 20 connection. nginx chia đều: trong lượt 2 instance đầu tiên, metric của API 1 ghi khoảng 230.000 request trên 453.000 request k6 gửi (51%).
+
+| Bậc (req/s) | p95 (ms): 1 instance, lượt 1 / 4 | p95 (ms): 2 instance, lượt 2 / 3 | Lượt bền vững: 1 instance | Lượt bền vững: 2 instance |
+|---|---|---|---|---|
+| 750 | 9,0 / 29,4 | 7,7 / 17,6 | 3/3, 2/3 | 3/3, 3/3 |
+| 1000 | 42,2 / 291 | 28,8 / 38,5 | 3/3, 1/3 | 1/3, 2/3 |
+| 1250 | 841 / 1413 | 43,9 / 65,8 | 0/3, 0/3 | 3/3, 1/3 |
+| 1500 | 1190 / 1291 | 83,2 / 191 | 0/3, 0/3 | 0/3, 1/3 |
+| Tối đa đạt được ở 2000 (req/s) | 1131 / 1076 | 1693 / 1588 | | |
+| CPU của API ở 2000 (% máy) | 24,9 / 25,0 | 42,5 / 43,9 | | |
+
+![E6: throughput và p95 theo số instance](performance/official-2026-12/e6-s5-instances.png)
+
+- **Throughput tối đa tăng khoảng 1,5 lần** (trung bình 1103 → 1640 req/s), thấp hơn giả thuyết 1,6–1,9 lần.
+- **Một instance bão hòa ở khoảng 1000–1200 req/s**, khi CPU của nó chạm đúng 1 vCPU (25% máy). Ở 1250 req/s, p95 của 1 instance là 841–1413 ms, còn 2 instance là 44–66 ms.
+- **Chưa đạt tuyến tính vì phần cứng, chưa chắc vì ứng dụng.** API 2 chỉ là luồng thứ hai của core vật lý mà nginx và k6 cũng dùng. Ở 2000 req/s, k6 dùng khoảng 35% máy, PostgreSQL 6–7% và nginx không được đo, trên hai CPU logic chỉ có 50% máy. Nên giới hạn có thể nằm ở công cụ đo hoặc ở core dùng chung, không riêng ở API.
+- Ở 1000 req/s, lượt bền vững của 2 instance thấp (1/3, 2/3) dù p95 chỉ 29–39 ms: lượt không đạt vì thiếu hơn 1% số request cần gửi, không phải vì p95.
+- Hai lượt cùng cấu hình lệch nhau nhiều (ví dụ p95 ở 1000 req/s của 1 instance là 42 và 291 ms). Lượt chạy sau đều chậm hơn, giống E5.
+
+**S1 qua nginx với 2 instance** (10/25/50 VU, mỗi mức 3 lượt, rate limit tắt): mọi lượt có đúng một booking thắng, các request còn lại nhận `409`, 0 deadlock, 0 lỗi kỹ thuật. Log của cả hai instance có dòng `duplicate key ... uq_active_showtime_seat` (124 và 122 dòng); đây là đường bình thường của phương án B, bản một instance cũng có (246 dòng ở `final-extra`), và được trả về `409`.
+
+**Kết luận:** kiến trúc chạy được nhiều instance sau load balancer mà không mất tính đúng, và throughput có tăng khi thêm instance. Hệ số 1,5 lần chỉ đúng cho máy 2 core vật lý này. Chưa đo: phương án Redis dùng chung, cửa sổ dữ liệu cũ của Caffeine giữa hai instance, và giới hạn tải tính theo từng instance (32 mỗi instance). Xem [ADR-005](adr/005-mo-rong-ngang.md).
+
+## 9. E7: idempotency
 
 | Kịch bản | Tải | Booking/s: baseline → E7 | POST p95 (ms): baseline → E7 | Kết luận |
 |---|---|---|---|---|
@@ -200,9 +234,9 @@ So `phase-2-final` với chính nó trong cùng một phiên: lượt **bật** 
 
 **Kết luận: giữ.** Idempotency bảo vệ tính đúng khi client gửi lại request; overhead là đánh đổi đã chấp nhận trong ADR-006.
 
-## 9. Bản ghép `phase-2-final`
+## 10. Bản ghép `phase-2-final`
 
-Gồm E1-B, E2, E3, E4 và E7. Cả 42 lượt đều hoàn tất và đạt kiểm tra tính đúng. Rate limit **bật** ở S3 và S6, **tắt** ở S5 (`CINEMA_RATELIMIT_ENABLED=false`) vì script S5 tính 429 là status sai.
+Gồm E1-B, E2, E3, E4 và E7. Phiên chính có 42 lượt, đều hoàn tất và đạt kiểm tra tính đúng. Rate limit **bật** ở S3 và S6, **tắt** ở S5 (`CINEMA_RATELIMIT_ENABLED=false`) vì script S5 tính 429 là status sai.
 
 ### S3: tải hỗn hợp
 
@@ -246,14 +280,46 @@ Tải đọc bền vững tăng gấp đôi, **750 → 1500 req/s**, giống nha
 - **Số request thành công tăng 60%, 78% và 52%** ở ba dạng tải, trong khi E3 đo riêng làm giảm 21–24%. Giải thích hợp lý nhất là cache rút ngắn thời gian giữ lượt xử lý của limiter, nhưng chưa có phép đo E2 + E3 riêng để xác nhận.
 - **Hồi phục sau spike** không khác biệt rõ: 100 giây (10–120) → 90 giây (10–90). Baseline hồi phục ở 2/3 lượt, bản ghép 3/3.
 
-## 10. Giới hạn và phần chưa đo
+### Đo bổ sung: S1, S2, S4 và danh sách booking
+
+Một phiên riêng (`final-extra`, máy AMD EPYC 7B12) so baseline với bản ghép trên các kịch bản của E1 và E4. Các script này tính `429` là status sai, nên rate limit **tắt**, trừ một lượt S1 có bật.
+
+**S2, đặt vé trên một suất hot:**
+
+| Tốc độ yêu cầu | Booking/s đạt: baseline → final | POST p95 (ms) | Kết luận về p95 |
+|---|---|---|---|
+| 25–75 booking/s | Đạt đủ ở cả hai | 9,3–9,9 → 10,4–11,3 | **Kém hơn** 1–1,4 ms |
+| 100 booking/s | 100 → 100 | 10,5 → 10,6 | Không khác biệt rõ |
+| 150 booking/s | 131 → 150 | 1757 → 12,2 | Tốt hơn |
+| 200 booking/s | 134 → 200 | 1796 → 16,5 | Tốt hơn |
+
+![S2 của bản ghép: số booking thành công mỗi giây](performance/official-2026-12/final-s2-bookings-per-s.png)
+
+Baseline bão hòa ở khoảng 130 booking/s, thiếu 12% và 33% tải ở 150 và 200 booking/s; bản ghép đạt đủ 200 booking/s ở cả 3 lượt. Ở tải thấp, POST chậm hơn khoảng 1 ms, khớp với overhead của E7. Con số trần khác với phiên E1 (75 và 150 booking/s) vì đây là máy khác; chỉ so trong cùng phiên.
+
+**S4, S1 và danh sách booking:**
+
+| Kịch bản | Mức tải | Chỉ số | Baseline → final | Kết luận |
+|---|---|---|---|---|
+| S4 nhiều ghế chồng nhau | 25 VU | POST p95 (ms) | 28,2 → 25,5 | Không khác biệt rõ |
+| | 50 VU | POST p95 (ms) | 96,3 → 31,4 | Tốt hơn |
+| | 50 VU | Booking thành công/s | 67,3 → 89,2 | Tốt hơn |
+| S1 tranh một ghế | 50 VU | Throughput (req/s) | 129 → 163 | Tốt hơn; ở 10 và 25 VU không khác biệt rõ |
+| Danh sách của khách | 10 / 25 / 50 VU | GET p95 (ms) | 15,1 / 18,4 / 87,2 → 7,7 / 8,3 / 10,9 | Tốt hơn ở mọi mức |
+| Danh sách của Admin | 10 / 25 VU | GET p95 (ms) | 45,2 / 244 → 40,0 / 183 | Tốt hơn |
+| | 50 VU | GET p95 (ms) | 491 → 718 | **Kém hơn**; vượt ngưỡng 500 ms ở cả 3 lượt |
+
+Mọi lượt S1 khi tắt limiter có đúng một booking thắng, các request còn lại nhận `409`. Danh sách Admin giống E4: bản ghép chịu nhiều request/s hơn (94 → 111 req/s ở 50 VU) nhưng p95 tăng, nên vẫn cần index cho thứ tự sắp xếp.
+
+**S1 khi bật rate limit:** ở 10 và 25 VU không có gì khác. Ở 50 VU, 2/3 lượt có request nhận `429` thay vì `409`: lượt 1 có 1 `201`, 45 `409` và 4 `429`; lượt 2 có 1 `201`, 48 `409` và 1 `429`. Vẫn đúng một booking thắng, không bán trùng ghế. Đây là hành vi đã chọn ở ADR-004 (32 request đồng thời, chờ tối đa 50 ms): khi 50 người bấm cùng lúc, một số người nhận "thử lại sau" thay vì "ghế đã có người đặt". Client cần xử lý `429` như một lỗi tạm thời.
+
+## 11. Giới hạn và phần chưa đo
 
 | Phần | Tình trạng |
 |---|---|
-| E5 overhead | Mới có một cặp lượt S5, chạy tắt trước bật sau; chưa đo lại theo thứ tự ngược và chưa thử giảm nhãn. Lượt tắt không kiểm tra lại rằng `/actuator/prometheus` đã mất |
+| E5 overhead | Với 3 lượt mỗi bên, chỉ phát hiện được chênh lệch lớn hơn khoảng 20–30% ở gần bão hòa. Lượt tắt không kiểm tra lại rằng `/actuator/prometheus` đã mất |
 | Dùng metrics để giải thích E1–E4 | Mẫu Prometheus nằm trong file ZIP nhưng chưa được phân tích; các kết luận hiện chỉ dựa trên số liệu k6 và CPU |
-| E6 nhiều replica | Chưa đo. `run-matrix.py` chỉ chạy một instance; nhóm chưa chốt giữ hay bỏ, ADR-005 vẫn là Proposed |
-| S1, S2, S4 và danh sách booking trên `phase-2-final` | Chưa đo. Hiệu quả của E1 và E4 lấy từ phép đo từng tag riêng |
+| E6 nhiều replica | Mới đo 1 và 2 instance với Caffeine trên máy 2 core vật lý. Chưa đo Redis dùng chung, cửa sổ dữ liệu cũ giữa hai instance, CPU của nginx; công cụ đo dùng chung core với API. Runner nhiều instance đang ở nhánh `docs/phase-2-results`, chưa vào `main` |
 | S3 ở 100 VU | Chưa đo. Runner và seed giới hạn 50 VU |
 | `verify-contention.sql` | Chưa chạy sau các lượt S1 chính thức |
 | Retry dưới tải của E7 | Chưa đo |
@@ -262,16 +328,16 @@ Tải đọc bền vững tăng gấp đôi, **750 → 1500 req/s**, giống nha
 
 API, PostgreSQL và k6 dùng chung 4 vCPU, nên số tuyệt đối chỉ đúng với môi trường này và không suy ra công suất production.
 
-## 11. Bằng chứng
+## 12. Bằng chứng
 
-Trong [performance/official-2026-12/](performance/official-2026-12/), `<tên>` là `e1`, `e1-reverse`, `e2`, `e3`, `e4`, `e5`, `e7` hoặc `final`:
+Trong [performance/official-2026-12/](performance/official-2026-12/), `<tên>` là `e1`, `e1-reverse`, `e2`, `e3`, `e4`, `e5`, `e5-s5`, `e6`, `e7`, `final` hoặc `final-extra`:
 
 | File | Nội dung |
 |---|---|
 | `<tên>-runs.csv` | Số liệu từng lượt |
-| `<tên>-comparison.csv` | So với baseline cùng phiên, kèm kết luận tự động của `summarize.py`. E5 không có file này vì không có baseline; cột `metrics_export` trong `e5-runs.csv` và `e5-stages.csv` ghi lượt bật hay tắt |
-| `e2-stages.csv`, `e5-stages.csv`, `final-stages.csv` | Từng bậc tải của S5 |
+| `<tên>-comparison.csv` | So với baseline cùng phiên, kèm kết luận tự động của `summarize.py`. E5 và E6 không có file này vì không so với baseline. Cột `metrics_export` (E5), `instances` (E6) và `rate_limit` (`final-extra`) ghi cấu hình của từng lượt |
+| `e2-stages.csv`, `e5-stages.csv`, `e5-s5-stages.csv`, `e6-stages.csv`, `final-stages.csv` | Từng bậc tải của S5 |
 | `e3-windows.csv`, `final-windows.csv` | Từng cửa sổ thời gian của S6 |
-| [`evidence.json`](performance/official-2026-12/evidence.json) | Môi trường, commit của từng phiên và SHA-256 của file ZIP gốc |
+| [`evidence.json`](performance/official-2026-12/evidence.json) | Môi trường, commit của từng phiên, topology CPU của E6 và SHA-256 của file ZIP gốc |
 
 File ZIP chứa dữ liệu k6 thô nặng 129 MB – 1,2 GB mỗi phiên, vượt giới hạn file của GitHub, nên không commit. Bản gốc nằm ở Output của các notebook Kaggle `cinema-phase2-<tên>-official` (private).
