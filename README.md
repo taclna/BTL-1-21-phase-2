@@ -195,35 +195,9 @@ Kết quả áp dụng cho điều kiện tải đã đo; chưa xác định t�
 
 [CSV 18 lượt](docs/phase-1/performance/kaggle-cpu-2026-10-29-summary.csv) · [Môi trường và ngưỡng từng lượt](docs/phase-1/performance/kaggle-cpu-2026-10-29-evidence.json) · [Notebook](load-test/cinema-kaggle-cpu.ipynb) · [Hướng dẫn chạy k6](load-test/README.md)
 
-### Kết quả Pha 2
+## 8. Kết quả Pha 2
 
-[Báo cáo Pha 2 đầy đủ](https://github.com/taclna/BTL-1-21-phase-2/blob/docs/phase-2-results/docs/phase-2/bao-cao-phase-2.md).
-
-Bản `phase-2-final` so với `phase-1-baseline`, đo cùng phiên Kaggle ngày 8/12/2026, trung vị 3 lượt:
-
-| Kịch bản | Chỉ số | Pha 1 | Pha 2 |
-|---|---|---:|---:|
-| Tải hỗn hợp, 50 VU | GET p95 (ms) | 12,4 | 4,2 |
-| Tải hỗn hợp, 50 VU | POST booking p95 (ms) | 21,9 | 14,3 |
-| Tải đọc tăng dần, rate limit tắt | Tải bền vững tối đa (req/s) | 750 | 1500 |
-| Quá tải 2000 req/s, rate limit bật | Request thành công/giây | 814 | 1446 |
-| Quá tải 2000 req/s, rate limit bật | p95 request được nhận (ms) | 1237 | 179 |
-
-Ở dòng quá tải, bản Pha 2 từ chối 19% request bằng `429`. Xem [kết quả từng thí nghiệm, đánh đổi và phần chưa đo](docs/phase-2/ket-qua.md).
-
-## 8. Demo Pha 2: hai instance và Grafana
-
-```powershell
-.\load-test\local\start-scale.ps1 -Observability
-.\load-test\local\verify-scale.ps1 -Observability
-```
-
-API qua nginx: http://127.0.0.1:8080. Grafana: http://127.0.0.1:3000/d/cinema-phase2
-(mặc định `admin` / `cinema-local-1234`). Hai API dùng chung PostgreSQL;
-Prometheus lấy metric riêng từng instance và dashboard được provision tự động.
-Bộ công cụ này chạy độc lập với E7, không yêu cầu source idempotency.
-
-Xem [hướng dẫn compose, cấu hình và dashboard](docs/phase-2/demo-scale-observability.md).
+[Xem báo cáo Pha 2](https://github.com/taclna/BTL-1-21-phase-2/blob/docs/phase-2-results/docs/phase-2/bao-cao-phase-2.md).
 
 ## 9. Tài liệu liên quan
 
