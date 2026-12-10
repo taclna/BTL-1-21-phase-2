@@ -30,10 +30,8 @@ Hiệu quả của từng giải pháp được đánh giá bằng cách so sán
 | Request chờ lâu khi tải vượt khả năng xử lý               | E3 — Giới hạn đồng thời  | Giữ độ trễ của request được nhận trong mức kiểm soát                             |
 | Danh sách booking phát sinh nhiều truy vấn lấy ghế           | E4 — Sửa N+1                 | Giảm p95 và chi phí truy cập DB trên dataset lớn                                       |
 | Client gửi lại cùng một ý định đặt vé                    | E7 — Idempotency              | Trả lại booking đã tạo, hỗ trợ retry an toàn                                         |
-| Khó xác định hệ thống chậm ở đâu                         | E5 — Observability            | Quan sát HTTP, pool kết nối, JVM và nghiệp vụ; đánh giá chi phí giám sát         |
+| Khó xác định hệ thống chậm ở đâu                         | E5 — Observability            | Quan sát tải cao và kết quả booking qua metrics và Grafana                             |
 | Công suất và khả năng phục vụ phụ thuộc một API instance | E6 — Nhiều instance          | Đánh giá khả năng mở rộng qua nginx và tính đúng đắn khi chạy nhiều instance |
-
-Mỗi cải tiến được đánh giá dựa trên **hiệu quả, tính đúng và chi phí đánh đổi** để quyết định áp dụng. Với E7 đặt tính đúng khi client gửi lại yêu cầu đặt vé làm mục tiêu ưu tiên.
 
 ## 2. Tổng quan các phương án cải tiến
 
@@ -173,12 +171,6 @@ Cache chứa dữ liệu phim, lịch và snapshot suất kèm sơ đồ ghế. 
 - **Ở tải thường cache giúp ít:** S3 ở 50 VU tăng từ 467 lên 474 req/s; GET p95 và POST p95 không khác biệt rõ.
 - **Từ 2000 req/s,** cả máy đã dùng khoảng 94% CPU, riêng k6 khoảng 45%. Không coi đây là giới hạn của API.
 
-#### Quyết định
-
-**Kết luận: giữ.** Giả thuyết đúng: cache tăng tải đọc bền vững và giảm CPU của DB.
-
-Cache cũng có mặt trái: dữ liệu có thể cũ khi chạy nhiều instance, tối đa bằng TTL 60 giây. Phần này thuộc E6.
-
 ### 4.3. E3 — Giữ độ trễ ổn định khi quá tải
 
 #### Cách triển khai
@@ -238,11 +230,6 @@ E4 sử dụng batch fetch: lấy ghế theo lô cho tập booking trong trang r
 
 - **Danh sách của khách** cải thiện rõ ở mọi mức tải; throughput ở 50 VU tăng 74%.
 - **Danh sách của Admin vẫn chậm.** Ở 50 VU, cả hai bản vượt ngưỡng p95 500 ms trong cả 3 lượt. Ở 25 VU, mỗi bản vượt ngưỡng 1 lượt.
-- CPU của DB ở danh sách Admin là 72–86%, nên sửa N+1 không chạm tới nút thắt. Nhiều khả năng do thiếu index cho `ORDER BY created_at DESC, id DESC` trên `bookings`. Nguyên nhân này **chưa được xác nhận** bằng `EXPLAIN` trên dataset lớn.
-
-#### Quyết định
-
-**Kết luận: giữ.** Thay đổi nhỏ, không thêm migration. Giả thuyết "p95 tăng theo số booking của user" chưa được kiểm chứng trực tiếp: từ khi có phân trang, số query của N+1 phụ thuộc vào kích thước trang, và phép đo này không thay đổi số booking mỗi user.
 
 ### 4.5. E7 — Retry an toàn bằng idempotency key
 
@@ -254,68 +241,74 @@ Key mới tạo booking trả 201; cùng key và payload trả booking đã có 
 
 #### Kết quả kiểm chứng
 
-**Kịch bản và bộ dữ liệu:** S2 dùng `hot`, S3 dùng `all`. Các cặp số thể hiện baseline → E7, trung vị ba lượt đo cùng phiên.
+##### Booking — Gửi lại cùng key qua hai instance
 
-| Kịch bản | Tải          | Booking/s: baseline → E7 | POST p95 (ms): baseline → E7 | Kết luận             |
-| ---------- | ------------- | ------------------------- | ----------------------------- | ---------------------- |
-| S2         | 25 booking/s  | 25 → 25                  | 12,8 → 14,1                  | Không khác biệt rõ |
-| S2         | 50 booking/s  | 50 → 50                  | 11,9 → 14,8                  | Không khác biệt rõ |
-| S2         | 75 booking/s  | 75 → 75                  | 14,2 → 18,7                  | Không khác biệt rõ |
-| S2         | 100 booking/s | 96,2 → 90,7              | 1699 → 1916                  | **Kém hơn**    |
-| S3         | 50 VU         | —                        | 25,9 → 29,7                  | Không khác biệt rõ |
+**Kịch bản:** gửi đồng thời 10 request đặt vé cùng user, key và payload qua nginx tới hai API. Kết quả kiểm chứng local:
 
-- Ở 100 booking/s, khóa suất chiếu của A đã bão hòa, nên thao tác thêm của E7 làm giảm 5,8% số booking/s.
-- **Nhiều instance:** chạy `load-test/local/verify-e7-multi-instance.ps1` trên bản ghép ở máy local, 10 request đồng thời cùng key qua 2 API cho một `201`, chín `200` có `Idempotency-Replayed: true` và đúng một booking.
-- Chưa đo lượt retry dưới tải (gửi lại mỗi request một lần với cùng key).
+| Chỉ số                                                              | Kết quả |
+| --------------------------------------------------------------------- | --------: |
+| Tạo booking mới (`201`)                                           |         1 |
+| Trả lại booking đã tạo (`200`, `Idempotency-Replayed: true`) |         9 |
+| `bookingId` duy nhất trong 10 phản hồi                           |         1 |
+| Bản ghi key liên kết booking trong PostgreSQL                      |         1 |
+
+##### Ảnh hưởng hiệu năng trên S2
+
+S2 dùng bộ dữ liệu `hot`. Các cặp số thể hiện baseline → E7, trung vị ba lượt đo cùng phiên.
+
+| Tải | Booking/s: baseline → E7 | POST p95 (ms): baseline → E7 | Kết luận về p95 |
+|---|---:|---:|---|
+| 25 booking/s | 25 → 25 | 12,8 → 14,1 | Không khác biệt rõ |
+| 50 booking/s | 50 → 50 | 11,9 → 14,8 | Không khác biệt rõ |
+| 75 booking/s | 75 → 75 | 14,2 → 18,7 | Không khác biệt rõ |
+| 100 booking/s | 96,2 → 90,7 | 1699 → 1916 | **Kém hơn** |
 
 #### Quyết định
 
-**Kết luận: giữ.** Idempotency bảo vệ tính đúng khi client gửi lại request; overhead là đánh đổi đã chấp nhận trong ADR-006.
+**Kết luận: giữ.** Idempotency bảo vệ tính đúng khi client gửi lại request.
 
-### 4.6. E5 — Quan sát để giải thích kết quả
+### 4.6. E5 — Hệ thống giám sát với Prometheus và Grafana
 
 #### Cách triển khai
 
-Pha 1 chưa yêu cầu Prometheus/Grafana trong sản phẩm. Trong các phép đo Pha 2, cả baseline và phương án cải tiến đều được lấy mẫu `/actuator/prometheus`. Vì vậy, E5 cần so sánh bật/tắt export trên cùng phiên bản để xác định chi phí giám sát.
+Triển khai Prometheus lấy mẫu `/actuator/prometheus` của từng API mỗi 5 giây. Grafana kết nối Prometheus và hiển thị dashboard về request, độ trễ, CPU và booking.
 
-Kết quả k6 cho biết client gặp latency hoặc lỗi ở mức nào. E5 bổ sung góc nhìn bên trong để giải thích hiện tượng: HTTP theo route/status, Hikari active/idle/pending, CPU, JVM và counter booking. Runner lấy mẫu `/actuator/prometheus`; stack local có Prometheus lưu chuỗi thời gian và Grafana hiển thị dashboard.
+Dashboard có 11 panel, chia thành ba nhóm chính:
 
-| Quan sát                                                     | Câu hỏi có thể giải đáp                                    | Bằng chứng hoặc trạng thái                                                       |
-| ------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| p95/RPS theo route và instance                               | Request nào chậm, tải phân bố ở đâu?                      | Dashboard local đã được kiểm tra                                                |
-| Hikari active/pending và dữ liệu chờ khóa từ PostgreSQL | Request chờ kết nối hay đang giữ connection để chờ khóa? | E1 ghi nhận tới 9 request chờ khóa; dữ liệu lock do runner truy vấn PostgreSQL |
-| CPU API/DB/k6                                                 | Thành phần nào dùng tài nguyên khi tăng tải?              | E2/final cho thấy k6 cũng chiếm phần lớn CPU ở bậc cao                         |
-| Hit ratio cache                                               | Cache có giảm truy cập DB trong workload này?                 | E2 khoảng 97% ở cache lịch và snapshot suất                                      |
-| Counter tạo booking/xung đột                               | Kết quả nghiệp vụ có phù hợp workload?                     | Demo local kiểm tra counter và S1 qua nginx                                         |
+| Nhóm panel  | Nội dung theo dõi                                                                |
+| ------------ | ---------------------------------------------------------------------------------- |
+| API          | Trạng thái scrape, RPS theo instance và status, p95 theo route, tỷ lệ `5xx` |
+| Tài nguyên | CPU API, kết nối Hikari, heap và thời gian GC của JVM                         |
+| Booking      | Số booking thành công và số lần tranh ghế                                   |
 
 #### Kết quả kiểm chứng
 
-##### S3 và S5 — Chi phí giám sát
+##### S6 — Theo dõi tải tăng đột ngột
 
-Cùng phiên bản `phase-2-final`, so lượt **bật** (cấu hình của tag, runner lấy mẫu `/actuator/prometheus` mỗi 5 giây) với lượt **tắt** (`MANAGEMENT_PROMETHEUS_METRICS_EXPORT_ENABLED=false`). Có hai phiên: phiên 1 chạy S3 50 VU (bật → tắt) và S5 (tắt → bật); phiên 2 chỉ chạy S5 theo thứ tự bật → tắt → tắt → bật để lệch theo thời gian chia đều cho hai bên. S5 tắt limiter.
+**Kịch bản:** tăng tải đọc mục tiêu 200 → 2.000 → 200 req/s qua hai API sau nginx.
 
-| Chỉ số | Bật | Tắt | Nhận xét |
-| --- | --- | --- | --- |
-| S3 50 VU, throughput | 476,5 req/s | 476,7 req/s | Không khác biệt rõ |
-| S3 50 VU, GET / POST p95 | 4,7 / 15,6 ms | 4,7 / 15,2 ms | Không khác biệt rõ |
-| S5 1.250 req/s, p95, phiên 1 (tắt chạy trước) | 28,4 ms | 17,9 ms | Lượt chạy sau chậm hơn |
-| S5 1.250 req/s, p95, phiên 2 (bật–tắt–tắt–bật) | 18,0 / 27,2 ms | 34,1 / 27,6 ms | Lượt bật chạy đầu nhanh nhất |
+| Chỉ số                     | Trước spike | Trong spike | Sau khi hạ tải 10–20 giây |
+| ---------------------------- | ------------: | ----------: | ----------------------------: |
+| Tốc độ thực gửi (req/s) |         199,6 |     1.525,5 |                         200,0 |
+| p95 phía k6 (ms)            |           9,7 |       664,9 |                           5,2 |
 
-**Nhận xét:** Ở tải thường không thấy chi phí giám sát. Gần bão hòa, chênh lệch đi theo **thứ tự chạy** chứ không theo việc bật metrics: ở cả hai phiên, lượt chạy sau chậm hơn lượt đầu, kể cả CPU của PostgreSQL dù metrics không gửi thêm query nào. Với 3 lượt mỗi bên, phép đo chỉ phát hiện được chênh lệch lớn hơn khoảng 20–30% ở gần bão hòa; overhead nhỏ hơn mức đó không loại trừ được.
+Grafana cho thấy RPS, p95 theo route và CPU của 2 API cùng tăng rồi giảm. k6 chạm giới hạn 400 VU nên không gửi đủ 2.000 req/s; lượt này không có `429` hoặc lỗi kỹ thuật.
 
-##### Kiểm tra giám sát local
+![Grafana: p95 theo route tăng trong pha tải cao](performance/local-e5-grafana-2026-12/overload-p95.png)
 
-Demo local xác nhận hai scrape target và dashboard hoạt động, histogram HTTP có dữ liệu, metrics JVM/Hikari/booking được thu thập. Hướng dẫn và phạm vi kiểm tra được lưu tại [tài liệu demo](demo-scale-observability.md). Demo này chưa chứng minh bão hòa connection pool; p95 Grafana và k6 có phạm vi, cửa sổ đo khác nhau.
+##### Booking — Theo dõi tranh cùng một ghế
+
+**Kịch bản:** 10 VU cùng đặt một ghế, lặp 9 lượt với ghế mới. k6 ghi **9 booking thành công, 81 phản hồi `409`, 0 kết quả bất thường**; counter Prometheus khớp 9/81. Grafana hiển thị booking thành công và xung đột ghế, giúp nhận ra `409` là kết quả tranh ghế dự kiến.
+
+![Grafana: booking thành công và xung đột ghế](performance/local-e5-grafana-2026-12/booking-outcomes.png)
 
 #### Quyết định
 
-**Kết luận: giữ metrics bật.** Không đo được overhead vượt nhiễu, nên chưa cần giảm số nhãn. Chi tiết số liệu ở [kết quả mục 7](ket-qua.md#7-e5-overhead-của-metrics).
+**Kết luận:** Dashboard phản ánh được tải cao và xung đột booking trong hai ca kiểm chứng.
 
 ### 4.7. E6 — Mở rộng nhiều API instance qua nginx
 
-#### Mục tiêu và triển khai
-
-API sử dụng JWT và không phụ thuộc session trong một tiến trình, nên có thể đặt nhiều instance sau nginx. Hạ tầng local gồm hai API cùng database và JWT secret, nginx round-robin, khởi động API lần lượt để hoàn thành migration. Header `X-Cinema-Upstream` phục vụ xác nhận request tới các upstream khác nhau.
+#### Cách triển khai
 
 ```mermaid
 flowchart LR
@@ -329,42 +322,28 @@ flowchart LR
     G[Grafana] -->|Truy vấn metrics| P
 ```
 
-Sơ đồ mô tả stack demo local, kết hợp hạ tầng nhiều instance của E6 với giám sát của E5. Prometheus lấy metrics trực tiếp từ từng API mỗi 5 giây, Grafana hiển thị dashboard. Stack còn có Redis phục vụ hạ tầng thử nghiệm; kết quả cache E2 đã đo sử dụng Caffeine. Phép đo chính thức trên Kaggle không dùng Docker: `run-matrix.py --instances N` khởi động lần lượt N API, mỗi API ghim một CPU bằng `taskset`, đặt nginx phía trước và ghim PostgreSQL, nginx, k6 vào CPU riêng.
-
 #### Kết quả kiểm chứng
 
 ##### S5 — Một và hai instance qua nginx
 
-`phase-2-final`, S5 tắt limiter, cả hai cấu hình đều đi qua nginx để chi phí proxy như nhau; thứ tự 1 → 2 → 2 → 1 instance, mỗi lượt cấu hình 3 lần đo.
+Đo S5 trên `phase-2-final` với limiter tắt; cả cấu hình một và hai instance đều đi qua nginx, theo thứ tự 1 → 2 → 2 → 1, mỗi lượt lặp ba lần.
 
-| CPU logic | 1 instance | 2 instance |
-| --- | --- | --- |
-| 0 | API 1 | API 1 |
-| 1 | trống | API 2 |
-| 2 | PostgreSQL, k6 | PostgreSQL, k6 |
-| 3 | nginx, k6 | nginx, k6 |
-
-| Chỉ số | 1 instance (lượt 1 / 4) | 2 instance (lượt 2 / 3) |
-| --- | --- | --- |
-| Tốc độ tối đa đạt được ở bậc 2.000 req/s | 1.131 / 1.076 req/s | 1.693 / 1.588 req/s |
-| p95 ở 1.250 req/s | 841 / 1.413 ms | 43,9 / 65,8 ms |
-| CPU của API ở 2.000 req/s | 25% máy (đúng 1 vCPU) | 43–44% máy |
+| Chỉ số                                             | 1 instance (lượt 1 / 4) | 2 instance (lượt 2 / 3) |
+| ---------------------------------------------------- | ------------------------- | ------------------------- |
+| Tốc độ tối đa đạt được ở bậc 2.000 req/s | 1.131 / 1.076 req/s       | 1.693 / 1.588 req/s       |
+| p95 ở 1.250 req/s                                   | 841 / 1.413 ms            | 43,9 / 65,8 ms            |
+| CPU của API ở 2.000 req/s                          | 25% máy (đúng 1 vCPU)  | 43–44% máy              |
 
 ![Throughput và p95 theo số instance](performance/official-2026-12/e6-s5-instances.png)
 
 **Nhận xét:**
 
-- Thêm instance thứ hai tăng throughput tối đa khoảng **1,5 lần** (trung bình 1.103 → 1.640 req/s), thấp hơn giả thuyết 1,6–1,9 lần. Ở 1.250 req/s, một instance đã quá tải còn hai instance vẫn giữ p95 dưới 70 ms.
+- Thêm instance thứ hai tăng throughput tối đa khoảng **1,5 lần** (trung bình 1.103 → 1.640 req/s). Ở 1.250 req/s, một instance đã quá tải còn hai instance vẫn giữ p95 dưới 70 ms.
 - nginx chia tải đều: API 1 nhận khoảng 51% request trong lượt 2 instance.
-- `lscpu` cho thấy 4 vCPU của Kaggle chỉ là **2 core vật lý** (CPU 0 và 2 chung một core, 1 và 3 chung core còn lại). API 2 dùng chung core vật lý với nginx và k6, nên hệ số 1,5 là giới hạn của máy đo này, chưa chắc là giới hạn của ứng dụng.
 
-##### S1 — Tính đúng khi tranh ghế qua hai instance
+##### Tính đúng khi đặt vé qua hai instance
 
-S1 qua nginx với 2 instance, 10/25/50 VU, mỗi mức 3 lượt: cả 9 lượt có đúng một booking thắng, các request còn lại nhận `409`, 0 deadlock, 0 lỗi kỹ thuật. Tính đúng nằm ở PostgreSQL nên không phụ thuộc số instance. Kiểm tra replay E7 qua hai instance (mục 4.5) cũng đạt.
-
-#### Đánh giá hiện tại
-
-Kiến trúc chạy được nhiều instance sau load balancer mà không mất tính đúng, và throughput tăng khi thêm instance. Chưa đo: phương án Redis dùng chung, cửa sổ dữ liệu cũ của Caffeine giữa hai instance (tối đa TTL 60 giây theo thiết kế), CPU của nginx và việc phục vụ khi một instance ngừng hoạt động. Vì phương án Redis chưa đo, [ADR-005](adr/005-mo-rong-ngang.md) vẫn ở trạng thái Proposed. Chi tiết ở [kết quả mục 8](ket-qua.md#8-e6-nhiều-instance).
+Khi nhiều người cùng đặt một ghế qua nginx và 2 API instance, cả 9 lượt đo ở 10/25/50 VU đều chỉ có một booking thành công; các request còn lại nhận `409`, không có deadlock hay lỗi kỹ thuật.
 
 ## 5. Đánh giá bản ghép cuối
 
@@ -382,11 +361,11 @@ Phiên bản hoàn thiện tích hợp các cải tiến **E1 (phương án B), 
 
 Các cặp số trong bảng biểu diễn baseline → final của cùng phiên.
 
-| VU | Throughput (req/s) | GET p95 (ms) | POST p95 (ms) | CPU DB        |
-| -- | ------------------ | ------------ | ------------- | ------------- |
-| 10 | 93,6 → 95,6       | 10,0 → 4,4  | 17,9 → 14,0 (không khác biệt rõ)  | 3,2% → 1,4%  |
-| 25 | 235,8 → 239,9     | 9,1 → 3,8   | 15,3 → 12,1  | 7,7% → 3,2%  |
-| 50 | 464,1 → 478,3     | 12,4 → 4,2  | 21,9 → 14,3  | 15,7% → 6,8% |
+| VU | Throughput (req/s) | GET p95 (ms) | POST p95 (ms)                         | CPU DB        |
+| -- | ------------------ | ------------ | ------------------------------------- | ------------- |
+| 10 | 93,6 → 95,6       | 10,0 → 4,4  | 17,9 → 14,0 (không khác biệt rõ) | 3,2% → 1,4%  |
+| 25 | 235,8 → 239,9     | 9,1 → 3,8   | 15,3 → 12,1                          | 7,7% → 3,2%  |
+| 50 | 464,1 → 478,3     | 12,4 → 4,2  | 21,9 → 14,3                          | 15,7% → 6,8% |
 
 ![GET p95 của workload hỗn hợp trong phiên final](performance/official-2026-12/final-s3-get-p95.png)
 
@@ -430,15 +409,15 @@ Các cặp số trong bảng biểu diễn baseline → final của cùng phiên
 
 Một phiên bổ sung (máy AMD EPYC 7B12) chạy lại các kịch bản của E1 và E4 trên bản ghép, so với baseline cùng phiên. Các script này xem `429` là status ngoài dự kiến nên limiter tắt, trừ một lượt S1 có bật.
 
-| Kịch bản | Mức tải | Chỉ số | Baseline → final |
-| --- | --- | --- | --- |
-| S2 suất hot | 150 booking/s | Booking/s đạt; POST p95 | 131 → 150; 1.757 → 12,2 ms |
-| S2 suất hot | 200 booking/s | Booking/s đạt; POST p95 | 134 → 200; 1.796 → 16,5 ms |
-| S2 suất hot | 25–75 booking/s | POST p95 | 9,3–9,9 → 10,4–11,3 ms (chậm hơn khoảng 1 ms) |
-| S4 ghế chồng nhau | 50 VU | POST p95; booking thành công/s | 96,3 → 31,4 ms; 67,3 → 89,2 |
-| S1 tranh một ghế | 50 VU | Throughput | 129 → 163 req/s, luôn đúng một booking thắng |
-| Đọc booking của khách | 50 VU | GET p95 | 87,2 → 10,9 ms |
-| Đọc booking của Admin | 50 VU | GET p95 | 491 → 718 ms (kém hơn) |
+| Kịch bản                | Mức tải        | Chỉ số                         | Baseline → final                                   |
+| ------------------------- | ---------------- | -------------------------------- | --------------------------------------------------- |
+| S2 suất hot              | 150 booking/s    | Booking/s đạt; POST p95        | 131 → 150; 1.757 → 12,2 ms                        |
+| S2 suất hot              | 200 booking/s    | Booking/s đạt; POST p95        | 134 → 200; 1.796 → 16,5 ms                        |
+| S2 suất hot              | 25–75 booking/s | POST p95                         | 9,3–9,9 → 10,4–11,3 ms (chậm hơn khoảng 1 ms) |
+| S4 ghế chồng nhau       | 50 VU            | POST p95; booking thành công/s | 96,3 → 31,4 ms; 67,3 → 89,2                       |
+| S1 tranh một ghế        | 50 VU            | Throughput                       | 129 → 163 req/s, luôn đúng một booking thắng  |
+| Đọc booking của khách | 50 VU            | GET p95                          | 87,2 → 10,9 ms                                     |
+| Đọc booking của Admin  | 50 VU            | GET p95                          | 491 → 718 ms (kém hơn)                           |
 
 ![S2 của bản ghép: số booking thành công mỗi giây](performance/official-2026-12/final-s2-bookings-per-s.png)
 
@@ -457,8 +436,8 @@ Một phiên bổ sung (máy AMD EPYC 7B12) chạy lại các kịch bản của
 | S5, tải đọc bền vững tối đa | 750 req/s | 1.500 req/s | Gấp đôi trong phiên đo, limiter tắt                          |
 | S6 steady 1.500, goodput           | 826 2xx/s | 1.319 2xx/s | Tăng khoảng 60%, limiter bật                                    |
 | S6 steady 2.000, p95 2xx           | 1.237 ms  | 179 ms      | Giảm khoảng 86%, đổi lại 19% phản hồi 429                   |
-| S2, booking/s ở 200 booking/s      | 134       | 200         | Suất hot chịu đủ tải, phiên bổ sung                               |
-| S4, POST p95 tại 50 VU            | 96,3 ms   | 31,4 ms     | Đặt nhiều ghế chồng nhau nhanh hơn, phiên bổ sung              |
+| S2, booking/s ở 200 booking/s     | 134       | 200         | Suất hot chịu đủ tải, phiên bổ sung                         |
+| S4, POST p95 tại 50 VU            | 96,3 ms   | 31,4 ms     | Đặt nhiều ghế chồng nhau nhanh hơn, phiên bổ sung          |
 
 Kết quả bản ghép xác nhận lợi ích của cấu hình được chọn trên một instance trong môi trường đo, ở cả tải đọc, quá tải, tranh ghế và đọc booking. Khi chạy hai instance qua nginx (mục 4.7), throughput tối đa tăng thêm khoảng 1,5 lần trên máy đo này.
 
@@ -474,28 +453,25 @@ Kết quả bản ghép xác nhận lợi ích của cấu hình được chọn
 | E4               | `phase-2-query` (`1dc8fa8`)                                           | `3759f88`          |
 | E7               | `phase-2-idempotency` (`87960fe`)                                     | `9986565`          |
 | Final            | `phase-2-final`, phiên bản ứng dụng tại `93c2e67`                | `93c2e67`          |
-| Final bổ sung    | `phase-2-final` (`93c2e67`): S1, S2, S4, đọc booking               | `93c2e67`          |
-| E5, hai phiên    | `phase-2-final` bật/tắt export metrics, không so baseline           | `93c2e67`          |
-| E6               | `phase-2-final` 1 và 2 instance qua nginx, không so baseline        | `d341e86`          |
-
-Tên phiên bản và commit trong bảng theo hồ sơ phiên đo. Khi tái lập cần kiểm tra ref tồn tại và đối chiếu commit ứng dụng cùng commit công cụ; báo cáo không dùng HEAD hiện tại làm đại diện cho mọi phiên đã đo.
+| Final bổ sung   | `phase-2-final` (`93c2e67`): S1, S2, S4, đọc booking                | `93c2e67`          |
+| E6               | `phase-2-final` 1 và 2 instance qua nginx, không so baseline          | `d341e86`          |
 
 ### 6.2. Số liệu từng lượt và so sánh
 
-| Bộ đo     | Số liệu từng lượt                                                 | So sánh với baseline                                                             |
-| ----------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| E1, A→B→C | [e1-runs.csv](performance/official-2026-12/e1-runs.csv)                 | [e1-comparison.csv](performance/official-2026-12/e1-comparison.csv)                 |
-| E1, C→B→A | [e1-reverse-runs.csv](performance/official-2026-12/e1-reverse-runs.csv) | [e1-reverse-comparison.csv](performance/official-2026-12/e1-reverse-comparison.csv) |
-| E2          | [e2-runs.csv](performance/official-2026-12/e2-runs.csv)                 | [e2-comparison.csv](performance/official-2026-12/e2-comparison.csv)                 |
-| E3          | [e3-runs.csv](performance/official-2026-12/e3-runs.csv)                 | [e3-comparison.csv](performance/official-2026-12/e3-comparison.csv)                 |
-| E4          | [e4-runs.csv](performance/official-2026-12/e4-runs.csv)                 | [e4-comparison.csv](performance/official-2026-12/e4-comparison.csv)                 |
-| E7          | [e7-runs.csv](performance/official-2026-12/e7-runs.csv)                 | [e7-comparison.csv](performance/official-2026-12/e7-comparison.csv)                 |
-| Final       | [final-runs.csv](performance/official-2026-12/final-runs.csv)           | [final-comparison.csv](performance/official-2026-12/final-comparison.csv)           |
-| Final bổ sung | [final-extra-runs.csv](performance/official-2026-12/final-extra-runs.csv) | [final-extra-comparison.csv](performance/official-2026-12/final-extra-comparison.csv) |
-| E5          | [e5-runs.csv](performance/official-2026-12/e5-runs.csv), [e5-s5-runs.csv](performance/official-2026-12/e5-s5-runs.csv) | Không so baseline; cột `metrics_export` ghi bật/tắt |
-| E6          | [e6-runs.csv](performance/official-2026-12/e6-runs.csv)                 | Không so baseline; cột `instances` ghi số instance |
+| Bộ đo        | Số liệu từng lượt                                                                                                                 | So sánh với baseline hoặc minh chứng                                                                                                  |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| E1, A→B→C    | [e1-runs.csv](performance/official-2026-12/e1-runs.csv)                                                                                 | [e1-comparison.csv](performance/official-2026-12/e1-comparison.csv)                                                                        |
+| E1, C→B→A    | [e1-reverse-runs.csv](performance/official-2026-12/e1-reverse-runs.csv)                                                                 | [e1-reverse-comparison.csv](performance/official-2026-12/e1-reverse-comparison.csv)                                                        |
+| E2             | [e2-runs.csv](performance/official-2026-12/e2-runs.csv)                                                                                 | [e2-comparison.csv](performance/official-2026-12/e2-comparison.csv)                                                                        |
+| E3             | [e3-runs.csv](performance/official-2026-12/e3-runs.csv)                                                                                 | [e3-comparison.csv](performance/official-2026-12/e3-comparison.csv)                                                                        |
+| E4             | [e4-runs.csv](performance/official-2026-12/e4-runs.csv)                                                                                 | [e4-comparison.csv](performance/official-2026-12/e4-comparison.csv)                                                                        |
+| E7             | [e7-runs.csv](performance/official-2026-12/e7-runs.csv)                                                                                 | [e7-comparison.csv](performance/official-2026-12/e7-comparison.csv)                                                                        |
+| Final          | [final-runs.csv](performance/official-2026-12/final-runs.csv)                                                                           | [final-comparison.csv](performance/official-2026-12/final-comparison.csv)                                                                  |
+| Final bổ sung | [final-extra-runs.csv](performance/official-2026-12/final-extra-runs.csv)                                                               | [final-extra-comparison.csv](performance/official-2026-12/final-extra-comparison.csv)                                                      |
+| E5 local       | [overload-spike.csv](performance/local-e5-grafana-2026-12/overload-spike.csv), [runs.csv](performance/local-e5-grafana-2026-12/runs.csv) | [Ảnh Grafana và cách chạy](performance/local-e5-grafana-2026-12/spike.md), [ca booking](performance/local-e5-grafana-2026-12/README.md) |
+| E6             | [e6-runs.csv](performance/official-2026-12/e6-runs.csv)                                                                                 | Không so baseline; cột `instances` ghi số instance                                                                                   |
 
-Số liệu theo bậc S5 nằm trong [e2-stages.csv](performance/official-2026-12/e2-stages.csv), [final-stages.csv](performance/official-2026-12/final-stages.csv), [e5-stages.csv](performance/official-2026-12/e5-stages.csv), [e5-s5-stages.csv](performance/official-2026-12/e5-s5-stages.csv) và [e6-stages.csv](performance/official-2026-12/e6-stages.csv). Các cửa sổ S6 nằm trong [e3-windows.csv](performance/official-2026-12/e3-windows.csv) và [final-windows.csv](performance/official-2026-12/final-windows.csv).
+Số liệu theo bậc S5 nằm trong [e2-stages.csv](performance/official-2026-12/e2-stages.csv), [final-stages.csv](performance/official-2026-12/final-stages.csv) và [e6-stages.csv](performance/official-2026-12/e6-stages.csv). Các cửa sổ S6 nằm trong [e3-windows.csv](performance/official-2026-12/e3-windows.csv) và [final-windows.csv](performance/official-2026-12/final-windows.csv).
 
 [evidence.json](performance/official-2026-12/evidence.json) lưu môi trường, commit và SHA-256 của ZIP gốc. ZIP dữ liệu thô được giữ ở Output các notebook Kaggle private `cinema-phase2-<tên>-official`; kích thước khoảng 129 MB–1,2 GB mỗi phiên nên không được commit. Báo cáo dùng CSV đã lưu trong repository để tra cứu số liệu từng lượt.
 
