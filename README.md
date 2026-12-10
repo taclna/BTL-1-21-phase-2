@@ -197,6 +197,8 @@ Kết quả áp dụng cho điều kiện tải đã đo; chưa xác định t�
 
 ### Kết quả Pha 2
 
+[Báo cáo Pha 2 đầy đủ](https://github.com/taclna/BTL-1-21-phase-2/blob/docs/phase-2-results/docs/phase-2/bao-cao-phase-2.md).
+
 Bản `phase-2-final` so với `phase-1-baseline`, đo cùng phiên Kaggle ngày 8/12/2026, trung vị 3 lượt:
 
 | Kịch bản | Chỉ số | Pha 1 | Pha 2 |
