@@ -127,7 +127,7 @@ metric HTTP/JVM/Hikari; cần chạy booking/contention/idempotency để thấy
 nghiệp vụ tăng. Panel p95 có thể trống khi không có request trong cửa sổ đang xem.
 Dashboard chung không phụ thuộc counter idempotency.
 
-Cache hit ratio và limiter rejection chưa có metric implementation trên tag này;
+Cache hit ratio và số request bị throttling từ chối chưa có metric implementation trên tag này;
 bổ sung panel khi ghép E2/E3. Demo chưa thay thế phép đo E6 trên Kaggle có ghim
 CPU. Công cụ Kaggle và notebook đã commit của nhánh hạ tầng được kế thừa nguyên trạng;
 notebook người dùng đang sửa ở worktree gốc không được đưa vào thay đổi này.

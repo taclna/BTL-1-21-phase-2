@@ -23,7 +23,7 @@
 |---|---|---|---|
 | Người 1 | identity, hạ tầng | Bước 0: 0.1–0.8 — sửa contract Booking, hủy mềm, quy tắc 30 phút (*); E7 idempotency (*); E5 observability; hạ tầng E6 (nginx, Redis, ghim CPU, compose demo); notebook chạy nhiều cấu hình; quản lý tag; duyệt mọi thay đổi `pom.xml`, `config`, `shared` | Người 4 |
 | Người 2 | movie, k6 | Script k6 (sửa S1/S3, viết S2, S5, S6), seed `large` và `hot`; E2 cache Movie và profile Redis; chạy đo Kaggle; OpenAPI và README; viết báo cáo chính | Người 3 |
-| Người 3 | theater | Method khóa chia sẻ (E1); S4 `overlap.js`; E2 cache lịch chiếu và snapshot suất; E3 rate limiting; cập nhật sơ đồ luồng nghiệp vụ; script tổng hợp và biểu đồ | Người 2 |
+| Người 3 | theater | Method khóa chia sẻ (E1); S4 `overlap.js`; E2 cache lịch chiếu và snapshot suất; E3 throttling; cập nhật sơ đồ luồng nghiệp vụ; script tổng hợp và biểu đồ | Người 2 |
 | Người 4 | booking | Bước 0: 0.9–0.11 — mã booking, Admin xem mọi booking, phân trang `GET /bookings`; E4 sửa N+1 và index; E1 phương án B, C; review E7; chốt ADR-002 | Người 1 |
 
 (*) Ngoại lệ có chủ đích với quy tắc "mỗi người sửa module của mình". Người 1 viết 0.1–0.8 và E7 trong module `booking`; Người 4 review và là chủ sở hữu code sau khi merge. Người 1 review chéo phần 0.9–0.11 của Người 4.
@@ -93,7 +93,7 @@ Nếu không đạt: họp đánh giá lại khối lượng GĐ3. Nếu chưa c
 |---|---|---|---|
 | 1 | **Ưu tiên E7 trước E6:** test chấp nhận 3 (cùng key qua hai instance), gắn tag `phase-2-idempotency`. Sau đó cấu hình 2 instance + nginx; `compose.scale.yaml`, `compose.observability.yaml` + dashboard Grafana; review và gắn các tag | CP2 | Tag `phase-2-idempotency`; hạ tầng E6; tag `phase-2-*` |
 | 2 | Hoàn thiện cache Movie (E2, sau khi có kết quả E4), profile Redis; script đo cửa sổ dữ liệu cũ; chạy thử cả ba tag E1 trên Kaggle | CP2 | Tag `phase-2-cache` (cùng Người 3) |
-| 3 | Hoàn thiện cache Theater; filter rate limiting (E3), giới hạn chọn từ số liệu GĐ2; script tổng hợp so sánh nhiều phương án (CSV + biểu đồ) | CP2 | Tag `phase-2-ratelimit` |
+| 3 | Hoàn thiện cache Theater; filter throttling (E3), giới hạn chọn từ số liệu GĐ2; script tổng hợp so sánh nhiều phương án (CSV + biểu đồ) | CP2 | Tag `phase-2-ratelimit` |
 | 4 | Phương án C; test deadlock với booking nhiều ghế chồng nhau; xác nhận E4 bằng `EXPLAIN (ANALYZE, BUFFERS)` và thêm index nếu số liệu chỉ ra; gắn lại `phase-2-query` nếu có thay đổi | CP2 | Tag `phase-2-share-lock`, `phase-2-seat-lock` |
 
 **CP3 (Chủ nhật 6/12): Code freeze và điểm cắt**

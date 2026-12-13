@@ -17,7 +17,7 @@ Hệ thống Cinema API phục vụ việc xem phim, tra cứu lịch chiếu, x
 
 Pha 1 tập trung xây dựng các chức năng nghiệp vụ và kiểm tra khả năng hoạt động của hệ thống, bao gồm quản lý phim, suất chiếu, ghế và đặt vé. Kết quả kiểm thử tải ban đầu cung cấp cơ sở để đánh giá hệ thống trước khi thực hiện các cải tiến về hiệu năng và khả năng vận hành.
 
-Pha 2 tập trung nâng cao hiệu năng xử lý, tính đúng khi nhiều khách đặt vé đồng thời, khả năng đáp ứng khi quá tải và khả năng giám sát hệ thống. Nhóm phân tích các hạn chế của phiên bản ban đầu, thiết kế và triển khai các giải pháp như điều chỉnh cơ chế khóa, tối ưu truy vấn, lưu đệm dữ liệu đọc, giới hạn tải và xử lý yêu cầu đặt vé gửi lại. Đồng thời, nhóm bổ sung công cụ giám sát và xây dựng hạ tầng chạy nhiều tiến trình của cùng ứng dụng để phục vụ việc đánh giá khả năng mở rộng.
+Pha 2 tập trung nâng cao hiệu năng xử lý, tính đúng khi nhiều khách đặt vé đồng thời, khả năng đáp ứng khi quá tải và khả năng giám sát hệ thống. Nhóm phân tích các hạn chế của phiên bản ban đầu, thiết kế và triển khai các giải pháp như điều chỉnh cơ chế khóa, tối ưu truy vấn, lưu đệm dữ liệu đọc, throttling khi quá tải và xử lý yêu cầu đặt vé gửi lại. Đồng thời, nhóm bổ sung công cụ giám sát và xây dựng hạ tầng chạy nhiều tiến trình của cùng ứng dụng để phục vụ việc đánh giá khả năng mở rộng.
 
 Hiệu quả của từng giải pháp được đánh giá bằng cách so sánh hệ thống trước và sau cải tiến trong cùng điều kiện thử nghiệm. Sau đó, các giải pháp được lựa chọn được tích hợp thành một phiên bản chung và đo lại để đánh giá hiệu quả tổng thể.
 
@@ -27,7 +27,7 @@ Hiệu quả của từng giải pháp được đánh giá bằng cách so sán
 | ------------------------------------------------------------------ | ------------------------------ | -------------------------------------------------------------------------------------------- |
 | Các booking khác ghế nhưng cùng suất phải chờ nhau         | E1 — Kiểm soát đồng thời | Tăng số booking xử lý mỗi giây, giữ tính đúng đắn                                |
 | Các request đọc lặp lại cùng dữ liệu                       | E2 — Cache đọc              | Giảm CPU của DB, tăng tải đọc bền vững                                               |
-| Request chờ lâu khi tải vượt khả năng xử lý               | E3 — Giới hạn đồng thời  | Giữ độ trễ của request được nhận trong mức kiểm soát                             |
+| Request chờ lâu khi tải vượt khả năng xử lý               | E3 — Throttling  | Giữ độ trễ của request được nhận trong mức kiểm soát                             |
 | Danh sách booking phát sinh nhiều truy vấn lấy ghế           | E4 — Sửa N+1                 | Giảm p95 và chi phí truy cập DB trên dataset lớn                                       |
 | Client gửi lại cùng một ý định đặt vé                    | E7 — Idempotency              | Trả lại booking đã tạo, hỗ trợ retry an toàn                                         |
 | Khó xác định hệ thống chậm ở đâu                         | E5 — Observability            | Quan sát tải cao và kết quả booking qua metrics và Grafana                             |
@@ -39,7 +39,7 @@ Hiệu quả của từng giải pháp được đánh giá bằng cách so sán
 | ------------------------------------------ | --------------------------------------- | --------------------------------------------------------------------------------------------- |
 | **E1 — Kiểm soát đồng thời**   | Khóa độc quyền suất chiếu         | Triển khai khóa chia sẻ suất chiếu (B) và khóa chia sẻ kết hợp khóa từng ghế (C) |
 | **E2 — Cache dữ liệu đọc**      | Đọc trực tiếp từ DB                | Cache bằng Caffeine, xóa cache khi ghi                                                      |
-| **E3 — Giới hạn đồng thời**    | Chưa giới hạn request đồng thời   | Giới hạn request đồng thời, trả 429 khi hết thời gian chờ                            |
+| **E3 — Throttling**    | Chưa giới hạn request đồng thời   | Giới hạn request đồng thời, trả 429 khi hết thời gian chờ                            |
 | **E4 — Tối ưu truy vấn booking** | Truy vấn ghế riêng cho từng booking | Lấy ghế theo lô cho mỗi trang booking                                                     |
 | **E7 — Idempotency**                | Chưa nhận diện request gửi lại     | Dùng idempotency key để trả lại booking đã tạo                                        |
 | **E5 — Giám sát hệ thống**      | Log và kết quả kiểm thử tải       | Thu thập metrics bằng Prometheus, hiển thị bằng Grafana                                  |
@@ -171,11 +171,11 @@ Cache chứa dữ liệu phim, lịch và snapshot suất kèm sơ đồ ghế. 
 - **Ở tải thường cache giúp ít:** S3 ở 50 VU tăng từ 467 lên 474 req/s; GET p95 và POST p95 không khác biệt rõ.
 - **Từ 2000 req/s,** cả máy đã dùng khoảng 94% CPU, riêng k6 khoảng 45%. Không coi đây là giới hạn của API.
 
-### 4.3. E3 — Giữ độ trễ ổn định khi quá tải
+### 4.3. E3 — Throttling: giữ độ trễ ổn định khi quá tải
 
 #### Cách triển khai
 
-E3 đặt semaphore tại filter để giới hạn 32 request xử lý đồng thời trên mỗi instance. Request chờ tối đa 50 ms, sau đó nhận 429 nếu chưa có lượt xử lý. Phản hồi có `Retry-After` để client biết cần thử lại.
+E3 áp dụng mẫu **Throttling**: server tự đo tải và từ chối bớt request khi sắp quá tải. Thước đo tải là số request đang xử lý: một semaphore trong filter giới hạn 32 request xử lý đồng thời trên mỗi instance. Request chờ tối đa 50 ms, sau đó nhận 429 nếu chưa có lượt xử lý. Phản hồi có `Retry-After` để client biết cần thử lại. Đây không phải rate limiting: rate limiting là bên gửi tự giảm tốc để không vượt hạn mức, còn throttling là bên nhận tự vệ ([ADR-004](adr/004-throttling.md)). Tên kỹ thuật cũ như tag `phase-2-ratelimit` và biến `CINEMA_RATELIMIT_ENABLED` được giữ nguyên.
 
 Mục tiêu là đánh giá đồng thời **độ trễ của request được nhận** và **số request thành công**.
 
@@ -203,7 +203,7 @@ Mục tiêu là đánh giá đồng thời **độ trễ của request được 
 
 #### Quyết định
 
-**Kết luận: giữ, chấp nhận đánh đổi.** Limiter đổi một phần request lấy thời gian phản hồi ổn định. Khi ghép với cache, tỷ lệ bị từ chối giảm nhiều ([mục 5](#5-đánh-giá-bản-ghép-cuối)).
+**Kết luận: giữ, chấp nhận đánh đổi.** Throttling đổi một phần request lấy thời gian phản hồi ổn định. Khi ghép với cache, tỷ lệ bị từ chối giảm nhiều ([mục 5](#5-đánh-giá-bản-ghép-cuối)).
 
 ### 4.4. E4 — Sửa N+1 khi đọc danh sách booking
 
@@ -326,7 +326,7 @@ flowchart LR
 
 ##### S5 — Một và hai instance qua nginx
 
-Đo S5 trên `phase-2-final` với limiter tắt; cả cấu hình một và hai instance đều đi qua nginx, theo thứ tự 1 → 2 → 2 → 1, mỗi lượt lặp ba lần.
+Đo S5 trên `phase-2-final` với throttling tắt; cả cấu hình một và hai instance đều đi qua nginx, theo thứ tự 1 → 2 → 2 → 1, mỗi lượt lặp ba lần.
 
 | Chỉ số                                             | 1 instance (lượt 1 / 4) | 2 instance (lượt 2 / 3) |
 | ---------------------------------------------------- | ------------------------- | ------------------------- |
@@ -351,9 +351,9 @@ Khi nhiều người cùng đặt một ghế qua nginx và 2 API instance, cả
 
 Phiên bản hoàn thiện tích hợp các cải tiến **E1 (phương án B), E2, E3, E4 và E7** để đánh giá hiệu quả khi các giải pháp cùng hoạt động.
 
-| Workload | Trạng thái limiter ở final                 | Mục đích                                                              |
+| Workload | Trạng thái throttling ở final              | Mục đích                                                              |
 | -------- | --------------------------------------------- | ------------------------------------------------------------------------ |
-| S3       | Bật                                          | Đánh giá cấu hình có limiter ở tải thường                      |
+| S3       | Bật                                          | Đánh giá cấu hình có throttling ở tải thường                   |
 | S5       | Tắt bằng `CINEMA_RATELIMIT_ENABLED=false` | Đo sức chịu tải đọc; script S5 xem 429 là status ngoài dự kiến |
 | S6       | Bật                                          | Đánh giá request thành công và từ chối khi quá tải             |
 
@@ -371,7 +371,7 @@ Các cặp số trong bảng biểu diễn baseline → final của cùng phiên
 
 **Nhận xét:** Throughput chỉ tăng 2–3% vì mỗi VU nghỉ 100 ms giữa các request. Cải thiện chính là độ trễ.
 
-### 5.3. S5 — Khả năng chịu tải đọc, limiter tắt
+### 5.3. S5 — Khả năng chịu tải đọc, throttling tắt
 
 | Tải mục tiêu (req/s) | Tốc độ đạt được (req/s) | p95 (ms)      | CPU DB        | Lượt bền vững |
 | ----------------------- | ------------------------------- | ------------- | ------------- | ----------------- |
@@ -385,9 +385,9 @@ Các cặp số trong bảng biểu diễn baseline → final của cùng phiên
 
 ![Tải đọc tăng dần: baseline và final trong cùng phiên](performance/official-2026-12/final-s5-stages.png)
 
-**Nhận xét:** Tải đọc bền vững tăng gấp đôi, **750 → 1500 req/s**, giống nhau ở cả 3 lượt. Từ 2000 req/s, cả máy dùng khoảng 94% CPU, riêng k6 khoảng 43%, nên chưa kết luận được trần của API. Vì rate limit tắt, 1500 req/s không phải công suất của cấu hình mặc định.
+**Nhận xét:** Tải đọc bền vững tăng gấp đôi, **750 → 1500 req/s**, giống nhau ở cả 3 lượt. Từ 2000 req/s, cả máy dùng khoảng 94% CPU, riêng k6 khoảng 43%, nên chưa kết luận được trần của API. Vì throttling tắt, 1500 req/s không phải công suất của cấu hình mặc định.
 
-### 5.4. S6 — Hiệu quả khi quá tải, limiter bật
+### 5.4. S6 — Hiệu quả khi quá tải, throttling bật
 
 | Dạng tải            | Bản     | Tốc độ thực gửi (req/s) | Goodput (2xx/s) | p95 request được nhận (ms) | 429 |
 | --------------------- | -------- | ---------------------------- | --------------- | ------------------------------ | --- |
@@ -402,12 +402,12 @@ Các cặp số trong bảng biểu diễn baseline → final của cùng phiên
 
 **Nhận xét:**
 
-- **Số request thành công tăng 60%, 78% và 52%** ở ba dạng tải, trong khi E3 đo riêng làm giảm 21–24%. Giải thích hợp lý nhất là cache rút ngắn thời gian giữ lượt xử lý của limiter, nhưng chưa có phép đo E2 + E3 riêng để xác nhận.
+- **Số request thành công tăng 60%, 78% và 52%** ở ba dạng tải, trong khi E3 đo riêng làm giảm 21–24%. Giải thích hợp lý nhất là cache rút ngắn thời gian giữ lượt xử lý (permit) của throttling, nhưng chưa có phép đo E2 + E3 riêng để xác nhận.
 - **Hồi phục sau spike** không khác biệt rõ: 100 giây (10–120) → 90 giây (10–90). Baseline hồi phục ở 2/3 lượt, bản ghép 3/3.
 
 ### 5.5. S1, S2, S4 và đọc booking trên bản ghép
 
-Một phiên bổ sung (máy AMD EPYC 7B12) chạy lại các kịch bản của E1 và E4 trên bản ghép, so với baseline cùng phiên. Các script này xem `429` là status ngoài dự kiến nên limiter tắt, trừ một lượt S1 có bật.
+Một phiên bổ sung (máy AMD EPYC 7B12) chạy lại các kịch bản của E1 và E4 trên bản ghép, so với baseline cùng phiên. Các script này xem `429` là status ngoài dự kiến nên throttling tắt, trừ một lượt S1 có bật.
 
 | Kịch bản                | Mức tải        | Chỉ số                         | Baseline → final                                   |
 | ------------------------- | ---------------- | -------------------------------- | --------------------------------------------------- |
@@ -425,7 +425,7 @@ Một phiên bổ sung (máy AMD EPYC 7B12) chạy lại các kịch bản của
 
 - Lợi ích của E1 và E4 vẫn còn khi ghép: suất hot đạt đủ 200 booking/s trong khi baseline bão hòa ở khoảng 130. Ở tải thấp POST chậm hơn khoảng 1 ms, khớp với overhead của E7.
 - Danh sách booking của Admin vẫn chậm ở 50 VU như E4, cần index cho thứ tự sắp xếp.
-- **S1 khi bật limiter:** ở 50 VU, 2/3 lượt có 1–4 request nhận `429` thay vì `409`, vẫn đúng một booking thắng. Khi nhiều người bấm cùng lúc vượt giới hạn 32 request đồng thời, một số người nhận "thử lại sau" thay vì "ghế đã có người đặt"; client cần xử lý `429` như lỗi tạm thời.
+- **S1 khi bật throttling:** ở 50 VU, 2/3 lượt có 1–4 request nhận `429` thay vì `409`, vẫn đúng một booking thắng. Khi nhiều người bấm cùng lúc vượt giới hạn 32 request đồng thời, một số người nhận "thử lại sau" thay vì "ghế đã có người đặt"; client cần xử lý `429` như lỗi tạm thời.
 
 ### 5.6. Tổng hợp ý nghĩa của bản ghép
 
@@ -433,8 +433,8 @@ Một phiên bổ sung (máy AMD EPYC 7B12) chạy lại các kịch bản của
 | ---------------------------------- | --------- | ----------- | ------------------------------------------------------------------ |
 | S3, GET p95 tại 50 VU             | 12,4 ms   | 4,2 ms      | Giảm độ trễ tải đọc thường                                |
 | S3, POST p95 tại 50 VU            | 21,9 ms   | 14,3 ms     | Luồng tạo booking vẫn đáp ứng tốt khi ghép các thay đổi |
-| S5, tải đọc bền vững tối đa | 750 req/s | 1.500 req/s | Gấp đôi trong phiên đo, limiter tắt                          |
-| S6 steady 1.500, goodput           | 826 2xx/s | 1.319 2xx/s | Tăng khoảng 60%, limiter bật                                    |
+| S5, tải đọc bền vững tối đa | 750 req/s | 1.500 req/s | Gấp đôi trong phiên đo, throttling tắt                       |
+| S6 steady 1.500, goodput           | 826 2xx/s | 1.319 2xx/s | Tăng khoảng 60%, throttling bật                                 |
 | S6 steady 2.000, p95 2xx           | 1.237 ms  | 179 ms      | Giảm khoảng 86%, đổi lại 19% phản hồi 429                   |
 | S2, booking/s ở 200 booking/s     | 134       | 200         | Suất hot chịu đủ tải, phiên bổ sung                         |
 | S4, POST p95 tại 50 VU            | 96,3 ms   | 31,4 ms     | Đặt nhiều ghế chồng nhau nhanh hơn, phiên bổ sung          |
@@ -481,8 +481,8 @@ Số liệu theo bậc S5 nằm trong [e2-stages.csv](performance/official-2026-
 - [Notebook Kaggle và các preset thí nghiệm](../../load-test/cinema-kaggle-cpu.ipynb).
 - [Runner chạy nhiều phiên bản](../../load-test/run-matrix.py), [runner thu thập bằng chứng](../../load-test/run-baseline.py), [công cụ tổng hợp](../../load-test/summarize.py).
 - [Kế hoạch và tiêu chí kết luận](ke-hoach.md), [kết quả đo gốc](ket-qua.md).
-- [ADR-002: khóa](adr/002-kiem-soat-tranh-ghe.md), [ADR-003: cache](adr/003-cache-doc.md), [ADR-004: giới hạn tải](adr/004-rate-limiting.md), [ADR-005: mở rộng](adr/005-mo-rong-ngang.md), [ADR-006: idempotency](adr/006-idempotency-booking.md).
+- [ADR-002: khóa](adr/002-kiem-soat-tranh-ghe.md), [ADR-003: cache](adr/003-cache-doc.md), [ADR-004: throttling](adr/004-throttling.md), [ADR-005: mở rộng](adr/005-mo-rong-ngang.md), [ADR-006: idempotency](adr/006-idempotency-booking.md).
 - [Hướng dẫn demo nginx, Prometheus và Grafana](demo-scale-observability.md), [stack scale](../../compose.scale.yaml), [overlay observability](../../compose.observability.yaml).
 - [Kiểm tra ghế tranh chấp bằng SQL](../../load-test/verify-contention.sql), [kiểm tra deadlock](../../load-test/verify-deadlocks.sql), [kiểm tra E7 qua nhiều instance](../../load-test/local/verify-e7-multi-instance.ps1).
 
-Khi tái lập, chọn đúng ref và workload, dùng database đo riêng, ghi lại dataset, cấu hình limiter/cache và thông tin môi trường. Các fixture chứa JWT được giữ local. Để trình bày stack giám sát local, thực hiện hướng dẫn trong tài liệu demo và tạo traffic trước khi quan sát dashboard.
+Khi tái lập, chọn đúng ref và workload, dùng database đo riêng, ghi lại dataset, cấu hình throttling/cache và thông tin môi trường. Các fixture chứa JWT được giữ local. Để trình bày stack giám sát local, thực hiện hướng dẫn trong tài liệu demo và tạo traffic trước khi quan sát dashboard.

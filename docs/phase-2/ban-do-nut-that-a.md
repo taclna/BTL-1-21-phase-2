@@ -108,7 +108,7 @@ Lưu ý trước khi coi đây là kết luận:
 |---|---|
 | E1 tranh ghế | Có cơ sở rõ nhất. A gãy ở 50–100 booking/s vì khóa cả suất và cạn pool, đúng chỗ B và C nhắm tới. Cần đo các mức quanh điểm gãy |
 | E2 cache | Lượt thử cho thấy cải thiện rõ (≥ 1,5 lần throughput bền vững). Cần lượt chính thức trên dataset đầy đủ, có S3, và với `maximumSize` phù hợp trước khi chốt ADR-003 |
-| E3 rate limiting | Có điểm bão hòa của A để đặt tải quá tải: S6 dùng khoảng 1500 và 2000 req/s (1,5× và 2× của 1000) |
+| E3 throttling | Có điểm bão hòa của A để đặt tải quá tải: S6 dùng khoảng 1500 và 2000 req/s (1,5× và 2× của 1000) |
 | E4 query | Lượt thử chỉ có 33k dòng, chưa phải dataset đầy đủ (khoảng 200k). Seed đầy đủ ước lượng khoảng 8 phút, chấp nhận được, nên **giữ kích thước đầy đủ** cho E4 |
 | E5 observability | Thấy được giá trị: số request chờ khóa, connection hoạt động và hit ratio của cache đã giải thích ngay kết quả S2 và E2. Nên có thêm metrics pool (`hikaricp.connections.pending`) trong lượt chính thức |
 | E6 replica | Khi đọc, CPU cả máy là giới hạn, nên thêm instance chỉ có ích nếu có thêm core. Trên 4 vCPU dùng chung, cần ghim CPU cẩn thận như kế hoạch mục 10 |
