@@ -1,4 +1,4 @@
-// S6: overload behaviour of the public read workload (Phase 2, E3; docs/phase-2/ke-hoach.md section 7).
+// S6: overload behaviour of the public read workload (Phase 2, E3; docs/phase-2/ke-hoach-thuc-nghiem.md section 7).
 // PROFILE=steady keeps one rate above the saturation point; PROFILE=spike goes normal -> spike -> normal
 // and measures how long latency needs to recover. 429 is a valid answer (the E3 limiter sheds load with it),
 // so goodput and latency are reported for accepted (2xx) requests only.

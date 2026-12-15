@@ -1,4 +1,4 @@
-// S2: booking throughput on one hot showtime (Phase 2, E1; docs/phase-2/e1-tranh-ghe.md section 5).
+// S2: booking throughput on one hot showtime (Phase 2, E1; docs/phase-2/bao-cao-phase-2.md).
 // Open model at a fixed booking rate. Every iteration books the VU's own seat and then cancels it,
 // so requests never compete for a seat; they only queue on the showtime lock being compared in E1.
 import exec from 'k6/execution';

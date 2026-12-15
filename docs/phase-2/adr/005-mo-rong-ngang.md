@@ -2,7 +2,7 @@
 
 - Trạng thái: Proposed. Đã có số liệu phương án 1 và 2; phương án 3 chưa đo, nhóm chưa chốt
 - Ngày: 2026-11-15
-- Liên quan: [kế hoạch Pha 2 mục 10](../ke-hoach.md#10-e6-nhiều-replica), [ADR-003](003-cache-doc.md), [ADR-004](004-rate-limiting.md)
+- Liên quan: [kế hoạch Pha 2 mục 10](../ke-hoach-thuc-nghiem.md#10-e6-nhiều-replica), [ADR-003](003-cache-doc.md), [ADR-004](004-rate-limiting.md)
 
 ## Bối cảnh
 
@@ -30,7 +30,7 @@ Ràng buộc:
 
 ## Số liệu E6
 
-Đo ngày 9/12/2026 trên Kaggle, `phase-2-final`, S5 với rate limit tắt, qua nginx ở cả hai cấu hình, thứ tự 1 → 2 → 2 → 1 instance, mỗi cấu hình 2 phiên × 3 lượt. Chi tiết ở [kết quả mục 8](../ket-qua.md#8-e6-nhiều-instance).
+Đo ngày 9/12/2026 trên Kaggle, `phase-2-final`, S5 với rate limit tắt, qua nginx ở cả hai cấu hình, thứ tự 1 → 2 → 2 → 1 instance, mỗi cấu hình 2 phiên × 3 lượt. Chi tiết ở [kết quả mục 8](../tong-hop-ket-qua-thuc-nghiem.md#8-e6-nhiều-instance).
 
 | Chỉ số | 1 instance | 2 instance |
 |---|---|---|

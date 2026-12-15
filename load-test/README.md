@@ -69,7 +69,7 @@ Chạy ma trận 10/25/50 VU, ba lượt mỗi mức, với index 1–9. Không 
 
 ## Dataset lớn (S7, Pha 2)
 
-`SEED_SCOPE=large` tạo mọi thứ của `all` và thêm dataset lớn cho E4 và S5 (xem `docs/phase-2/ke-hoach.md` mục 8). Mọi booking đi qua API thật, nên dữ liệu tuân đúng quy tắc nghiệp vụ, constraint và hủy mềm.
+`SEED_SCOPE=large` tạo mọi thứ của `all` và thêm dataset lớn cho E4 và S5 (xem `docs/phase-2/ke-hoach-thuc-nghiem.md` mục 8). Mọi booking đi qua API thật, nên dữ liệu tuân đúng quy tắc nghiệp vụ, constraint và hủy mềm.
 
 ~~~bash
 export SEED_SCOPE=large VUS=50
@@ -105,7 +105,7 @@ k6 luôn trả mã thành công với S5 khi script chạy hết: vượt SLO �
 
 ## Suất chiếu hot (S2, Pha 2)
 
-`hot-showtime.js` đo số booking mỗi giây mà **một suất chiếu** xử lý được, dùng để so các cách khóa A/B/C của E1 (`docs/phase-2/e1-tranh-ghe.md` mục 5). Open model `constant-arrival-rate` ở một tốc độ cố định `RATE`. Mỗi iteration, VU đặt **ghế riêng của mình** trong suất hot rồi hủy ngay, nên các request không tranh ghế mà chỉ xếp hàng trên khóa suất chiếu.
+`hot-showtime.js` đo số booking mỗi giây mà **một suất chiếu** xử lý được, dùng để so các cách khóa A/B/C của E1 (xem [báo cáo Pha 2](../docs/phase-2/bao-cao-phase-2.md)). Open model `constant-arrival-rate` ở một tốc độ cố định `RATE`. Mỗi iteration, VU đặt **ghế riêng của mình** trong suất hot rồi hủy ngay, nên các request không tranh ghế mà chỉ xếp hàng trên khóa suất chiếu.
 
 Seed riêng bằng `SEED_SCOPE=hot`: tạo mọi thứ của `all`, thêm một phòng `HOT_SEATS` ghế (mặc định 400, `HOT_SEATS_PER_ROW` 20) và một suất chiếu, mỗi ghế gắn với một user riêng. Fixture có `hot.showtimeId` và `hot.users` (có token; `refresh-tokens.mjs` làm mới cả nhóm này).
 
@@ -125,7 +125,7 @@ Hủy mềm giữ lại dòng đã giải phóng, nên `booking_seats` tăng li�
 
 ## Quá tải (S6, Pha 2)
 
-`overload.js` đo hành vi khi tải đọc vượt điểm bão hòa, dùng cho E3 (`docs/phase-2/ke-hoach.md` mục 7). Tỷ trọng request giống S5. `429` là phản hồi hợp lệ (limiter của E3 dùng nó để từ chối bớt tải), nên script tách ba loại: **accepted** (2xx), **rejected** (429) và **failed** (5xx, timeout, lỗi kết nối).
+`overload.js` đo hành vi khi tải đọc vượt điểm bão hòa, dùng cho E3 (`docs/phase-2/ke-hoach-thuc-nghiem.md` mục 7). Tỷ trọng request giống S5. `429` là phản hồi hợp lệ (limiter của E3 dùng nó để từ chối bớt tải), nên script tách ba loại: **accepted** (2xx), **rejected** (429) và **failed** (5xx, timeout, lỗi kết nối).
 
 Hai chế độ, chọn bằng `PROFILE`:
 
@@ -154,7 +154,7 @@ Quá tải làm nhiều request chờ lâu, nên `MAX_VUS` cần đủ lớn (m�
 
 ## Danh sách booking (E4, Pha 2)
 
-`bookings-read.js` đo danh sách booking có phân trang trên dataset `large`, dùng để so `phase-1-baseline` với `phase-2-query` (`docs/phase-2/ke-hoach.md` mục 8). Closed model như `movie-read.js`, think time 100 ms, chỉ đọc. Runner có hai kịch bản, đo riêng để thời gian sort và đếm toàn bảng của Admin không che chi phí N+1:
+`bookings-read.js` đo danh sách booking có phân trang trên dataset `large`, dùng để so `phase-1-baseline` với `phase-2-query` (`docs/phase-2/ke-hoach-thuc-nghiem.md` mục 8). Closed model như `movie-read.js`, think time 100 ms, chỉ đọc. Runner có hai kịch bản, đo riêng để thời gian sort và đếm toàn bảng của Admin không che chi phí N+1:
 
 | `--scenario` | Endpoint | Trang được đọc |
 |---|---|---|
@@ -260,9 +260,7 @@ python load-test/run-matrix.py \
 ### Hạ tầng scale local bằng Docker
 
 Để chạy thêm Prometheus/Grafana, thêm `-Observability` vào hai script dưới đây.
-Dashboard được provision tự động, không yêu cầu E7. Xem
-[hướng dẫn demo E5/E6](../docs/phase-2/demo-scale-observability.md) để đổi cổng,
-tách project/database, kiểm tra histogram/p95 và dừng bộ giám sát.
+Dashboard được provision tự động, không yêu cầu E7.
 
 `compose.scale.yaml` dựng PostgreSQL, Redis, hai API instance và nginx. Script PowerShell khởi động API 1 trước, chờ Flyway và readiness hoàn tất, rồi mới khởi động API 2 và nginx:
 
