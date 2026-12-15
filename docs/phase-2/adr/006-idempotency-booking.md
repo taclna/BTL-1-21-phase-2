@@ -2,7 +2,7 @@
 
 - Trạng thái: Accepted, triển khai trong Pha 2 dưới dạng thí nghiệm E7
 - Ngày: 2026-11-16, bổ sung 2026-11-20, chốt 2026-12-08
-- Liên quan: [kế hoạch Pha 2, mục E7](../ke-hoach.md#11-e7-idempotency-cho-tạo-booking), [ADR-002](002-kiem-soat-tranh-ghe.md), [E1](../e1-tranh-ghe.md)
+- Liên quan: [kế hoạch Pha 2, mục E7](../ke-hoach-thuc-nghiem.md#11-e7-idempotency-cho-tạo-booking), [ADR-002 về E1](002-kiem-soat-tranh-ghe.md)
 
 ## Bối cảnh
 
@@ -172,5 +172,5 @@ Quyết định 20/11/2026: triển khai **trong Pha 2** dưới dạng thí ngh
 - Từ GĐ1, mọi script k6 gửi `Idempotency-Key` cho mỗi `POST /bookings`. Phiên bản chưa có ADR này bỏ qua header, nên A, B, C của E1 vẫn chạy cùng contract.
 - Bản đo riêng là tag `phase-2-idempotency`, tách từ `phase-1-baseline`.
 - Test tự động 1, 2, 4–10 và concurrency dùng chung PostgreSQL đã pass. Test 3 pass trên bản ghép với hai API sau nginx ở máy local (`load-test/local/verify-e7-multi-instance.ps1`): 10 request đồng thời cùng key cho một `201`, chín `200` có `Idempotency-Replayed: true` và đúng một booking.
-- Overhead so với `phase-1-baseline` trong cùng phiên Kaggle ([kết quả mục 9](../ket-qua.md#9-e7-idempotency)): không khác biệt rõ ở S2 25–75 booking/s và S3 50 VU. Ở S2 100 booking/s, khi khóa suất của A đã bão hòa, số booking/s giảm 5,8% (96,2 → 90,7).
+- Overhead so với `phase-1-baseline` trong cùng phiên Kaggle ([kết quả mục 9](../tong-hop-ket-qua-thuc-nghiem.md#9-e7-idempotency)): không khác biệt rõ ở S2 25–75 booking/s và S3 50 VU. Ở S2 100 booking/s, khi khóa suất của A đã bão hòa, số booking/s giảm 5,8% (96,2 → 90,7).
 - Chưa đo: lượt retry dưới tải và số query mỗi request tạo booking.

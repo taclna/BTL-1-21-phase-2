@@ -1,9 +1,9 @@
-# Kế hoạch Pha 2
+# Kế hoạch thực nghiệm Pha 2
 
 > Ngày lập: 15/11/2026 · Trạng thái: đã duyệt\
 > Thời gian: 16/11 – 20/12/2026 (5 tuần), 4 người\
 > Phân công và lịch: [work_plan.md](work_plan.md)\
-> Kết quả đo chính thức: [ket-qua.md](ket-qua.md)\
+> Kết quả đo chính thức: [tong-hop-ket-qua-thuc-nghiem.md](tong-hop-ket-qua-thuc-nghiem.md)\
 > Baseline so sánh: tag `phase-1-baseline` (Pha 1 hoàn chỉnh theo SPEC, xem mục 3), đo lại trong mỗi phiên.\
 > Số liệu tham khảo: commit `36c8922`, Kaggle CPU 28–29/10/2026 ([README mục 7](../../README.md), [số liệu](../phase-1/performance/))
 
@@ -20,7 +20,7 @@ Nguyên tắc giữ theo [SPEC mục 17](../phase-1/SPEC.md): mỗi lần chỉ 
 
 | # | Thí nghiệm | Thuộc tính chất lượng | Phương án so sánh | ADR | Ưu tiên |
 |---|---|---|---|---|---|
-| E1 | [Tranh ghế](e1-tranh-ghe.md) | Consistency, performance | A khóa cả suất / B khóa chia sẻ / C khóa từng ghế | [002](adr/002-kiem-soat-tranh-ghe.md) | Bắt buộc |
+| E1 | Tranh ghế | Consistency, performance | A khóa cả suất / B khóa chia sẻ / C khóa từng ghế | [002](adr/002-kiem-soat-tranh-ghe.md) | Bắt buộc |
 | E4 | Tối ưu query / index | Performance | Hiện tại / đã tối ưu, trên dataset lớn | — | Bắt buộc |
 | E5 | Observability | Observability | Tắt / bật metrics Prometheus | — | Bắt buộc |
 | E7 | Idempotency `POST /bookings` | Reliability, consistency | Không có / có idempotency key | [006](adr/006-idempotency-booking.md) | Bắt buộc (phần tính đúng); phần đo overhead cắt được |
@@ -32,7 +32,7 @@ Cột "Ưu tiên" là thứ tự cắt khi bị trễ, xem [work_plan.md mục 6
 
 ## 3. Bước 0: hoàn thiện Pha 1 theo SPEC
 
-Trước mọi phép đo phải làm xong hai nhóm việc, chi tiết ở [E1 mục 3](e1-tranh-ghe.md#3-bước-0-hoàn-thiện-pha-1-theo-spec):
+Trước mọi phép đo phải làm xong hai nhóm việc:
 
 1. **Sửa lệch contract:** 409 `SEAT_ALREADY_BOOKED`, error envelope của Booking, bọc response Booking trong `{data: ...}` (SPEC 7.1), sửa script contention, test hai khách cùng ghế.
 2. **Bổ sung nghiệp vụ còn thiếu:**
@@ -69,7 +69,7 @@ Các phần việc ở bước 0 đều phải có test và mô tả OpenAPI nh�
 
 ## 5. E1: tranh ghế
 
-Chi tiết ở [e1-tranh-ghe.md](e1-tranh-ghe.md) và [ADR-002](adr/002-kiem-soat-tranh-ghe.md).
+Chi tiết ở [báo cáo Pha 2](bao-cao-phase-2.md) và [ADR-002](adr/002-kiem-soat-tranh-ghe.md).
 
 ## 6. E2: cache đọc
 

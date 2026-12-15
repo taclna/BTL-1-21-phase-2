@@ -72,7 +72,7 @@ console.log('Created '+count+' movies; '+deletedCount+' soft-deleted. Fixtures: 
 console.log('Fixtures contain tokens unless scope=movie. Regenerate or refresh them after login tokens expire.');
 
 // ---------------------------------------------------------------------------------------------
-// S7 large dataset (docs/phase-2/ke-hoach.md, E4). Bookings go through the public API so every
+// S7 large dataset (docs/phase-2/ke-hoach-thuc-nghiem.md, E4). Bookings go through the public API so every
 // row obeys the same business rules, constraints and soft-cancel semantics as real traffic.
 async function seedLarge() {
     const num=(name,fallback)=>{const value=Number(process.env[name] ?? fallback);if(!Number.isFinite(value)) throw new Error(name+' must be a number');return value;};
@@ -178,7 +178,7 @@ async function seedLarge() {
     log('done: '+seatRows+' booking_seats rows ('+(100*saved.largeStats.cancelledShareActual).toFixed(1)+'% cancelled)');
 }
 // ---------------------------------------------------------------------------------------------
-// S2 hot showtime (docs/phase-2/e1-tranh-ghe.md section 5). One room and one showtime; every user
+// S2 hot showtime (docs/phase-2/bao-cao-phase-2.md). One room and one showtime; every user
 // owns exactly one seat, so concurrent bookings never compete for a seat, only for the showtime lock.
 async function seedHot() {
     const seatsWanted=Number(process.env.HOT_SEATS || 400);

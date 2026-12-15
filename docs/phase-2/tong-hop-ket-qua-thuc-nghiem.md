@@ -1,6 +1,6 @@
-# Kết quả đo chính thức Pha 2
+# Tổng hợp kết quả thực nghiệm Pha 2
 
-> Đo ngày 7–9/12/2026 (giờ UTC) trên Kaggle CPU · Kế hoạch: [ke-hoach.md](ke-hoach.md)\
+> Đo ngày 7–9/12/2026 (giờ UTC) trên Kaggle CPU · Kế hoạch: [ke-hoach-thuc-nghiem.md](ke-hoach-thuc-nghiem.md)\
 > Số liệu từng lượt, biểu đồ và môi trường: [performance/official-2026-12/](performance/official-2026-12/)
 
 ## 1. Tóm tắt
@@ -44,7 +44,7 @@ S5, S6, E6 và hai kịch bản của E4 dùng dataset `large`: 600 suất, 45.3
 **Cách đọc số liệu:**
 
 - Mỗi mức đo 3 lượt. Bảng ghi **trung vị**, trong ngoặc là min–max.
-- Chỉ kết luận "tốt hơn" hoặc "kém hơn" khi chênh lệch trung vị lớn hơn khoảng min–max của cả hai bên ([kế hoạch mục 13](ke-hoach.md#13-tiêu-chí-kết-luận-chung)).
+- Chỉ kết luận "tốt hơn" hoặc "kém hơn" khi chênh lệch trung vị lớn hơn khoảng min–max của cả hai bên ([kế hoạch mục 13](ke-hoach-thuc-nghiem.md#13-tiêu-chí-kết-luận-chung)).
 - **Chỉ so với baseline trong cùng phiên.** Mỗi phiên là một máy Kaggle khác nhau. Ví dụ, baseline chịu 1000 req/s trong phiên E2 nhưng chỉ 750 req/s trong phiên `final`.
 - "Bền vững" nghĩa là p95 GET < 500 ms, p95 POST < 1000 ms, lỗi kỹ thuật < 1% và thiếu dưới 1% số request cần gửi.
 - CPU là phần trăm của cả 4 vCPU.

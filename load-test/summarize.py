@@ -5,7 +5,7 @@ Inputs can be a runner result directory (holding ``environment.json``), a ``matr
 (its ``matrix.json`` points at the result directory of each application ref) or a parent folder such as
 ``load-test/results``; everything below it is discovered.
 
-Rules follow docs/phase-2/ke-hoach.md:
+Rules follow docs/phase-2/ke-hoach-thuc-nghiem.md:
 - a session is one ``run-matrix.py`` run (one Kaggle session); variants are only compared with the
   baseline measured in the same session, and runs of different sessions are never pooled;
 - each (session, application ref, scenario, load level) group reports the median of its runs with the

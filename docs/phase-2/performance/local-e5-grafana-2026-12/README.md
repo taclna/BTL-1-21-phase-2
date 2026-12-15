@@ -2,7 +2,7 @@
 
 Ngày 10/12/2026, 15:09–15:11 (UTC+7). Stack local gồm hai API sau nginx, Prometheus scrape từng API mỗi 5 giây và dashboard Grafana `cinema-phase2`. Chạy kịch bản có sẵn `load-test/contention.js` với 10 VU, 9 lượt dùng `CONTENTION_RUN_INDEX=1..9` để mỗi lượt tranh một ghế mới. Fixture được seed riêng với `SEED_SCOPE=all`, `VUS=10`, một phim và không có phim bị xóa.
 
-Để chạy lại từ thư mục gốc repository bằng PowerShell, khởi động stack theo [hướng dẫn demo](../../demo-scale-observability.md), rồi seed fixture mới trước mỗi loạt chín lượt:
+Để chạy lại từ thư mục gốc repository bằng PowerShell, khởi động stack theo [hướng dẫn chạy hạ tầng local](../../../../load-test/README.md), rồi seed fixture mới trước mỗi loạt chín lượt:
 
 ```powershell
 .\load-test\local\start-scale.ps1 -Observability

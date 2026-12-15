@@ -1,6 +1,6 @@
 # Phân công Pha 2
 
-> Thời gian: 16/11 – 20/12/2026 (5 giai đoạn, 5 checkpoint) · Nội dung kỹ thuật: [ke-hoach.md](ke-hoach.md)\
+> Thời gian: 16/11 – 20/12/2026 (5 giai đoạn, 5 checkpoint) · Nội dung kỹ thuật: [ke-hoach-thuc-nghiem.md](ke-hoach-thuc-nghiem.md)\
 > Giữ cách chia module của [Pha 1](../phase-1/work_plan.md): mỗi người chịu trách nhiệm module của mình xuyên ba tầng.\
 > Cập nhật 21/11/2026: chia lại Bước 0 — Người 1 làm 0.1–0.8, Người 4 làm 0.9–0.11; ADR-006 vẫn thuộc Pha 2 dưới dạng thí nghiệm E7.
 
@@ -40,13 +40,11 @@
 | GĐ4 | 7/12 – 13/12 | Đo chính thức trên Kaggle | **CP4: Đủ số liệu** | Chủ nhật 13/12 |
 | GĐ5 | 14/12 – 20/12 | Phân tích, chốt ADR, đóng gói; không thêm tính năng | **CP5: Nộp** | Chủ nhật 20/12 |
 
-Mỗi checkpoint là một buổi họp ngắn. Người 1 điều phối và ghi kết quả "đạt / đạt có điều kiện / không đạt" vào mục 8 của file này.
-
 ## 4. Chi tiết từng giai đoạn
 
 ### GĐ1 (16/11 – 24/11): Bước 0 và công cụ đo
 
-Chi tiết kỹ thuật của từng dòng 0.x ở [E1 mục 3](e1-tranh-ghe.md#3-bước-0-hoàn-thiện-pha-1-theo-spec).
+Chi tiết kỹ thuật của Bước 0 ở [kế hoạch thực nghiệm, mục 3](ke-hoach-thuc-nghiem.md).
 
 **Mốc phụ CP1a: schema hủy mềm đã merge.** Người 1 chịu trách nhiệm. Hạn gốc thứ Tư 18/11. Nếu chưa merge, hạn cuối là **thứ Bảy 21/11**, vì Người 4 cần schema mới cho 0.9–0.11 và Người 2 cần contract/schema ổn định để cập nhật script.
 
@@ -79,7 +77,7 @@ Nếu không đạt: phần còn thiếu nhỏ (ví dụ test) cho thêm tối �
 **CP2 (Chủ nhật 29/11): Bản đồ nút thắt**
 
 - [ ] Có "bản đồ nút thắt của A" dựa trên số liệu Kaggle: điểm bão hòa đọc, hành vi quá tải, kết quả E4 trên dataset lớn, chạy thử S1–S4
-- [ ] Chốt mức tải cho S2, S5, S6 và kích thước dataset `large`
+- [x] Chốt mức tải cho S2, S5, S6 và kích thước dataset `large`
 - [ ] Tag `phase-2-query` pass `mvn verify`, có test đếm số query
 - [ ] Nhánh B pass `mvn verify`, gồm test đặt vé đồng thời với hủy suất
 - [x] Notebook chạy được nhiều tag trong một phiên
@@ -100,8 +98,8 @@ Nếu không đạt: họp đánh giá lại khối lượng GĐ3. Nếu chưa c
 
 - [ ] Mỗi thí nghiệm còn giữ có tag, pass `mvn verify` và có test tính đúng đi kèm (409, xóa cache, 429, số query)
 - [ ] Tag `phase-2-idempotency` pass đủ 10 test chấp nhận của ADR-006
-- [ ] Notebook đã chạy thử được mọi tag và cấu hình E6
-- [ ] Script tổng hợp chạy được trên số liệu chạy thử
+- [x] Notebook đã chạy thử được mọi tag và cấu hình E6
+- [x] Script tổng hợp chạy được trên số liệu chạy thử
 - [ ] Quyết định cắt theo mục 6: thí nghiệm nào chưa đạt các điều trên thì chuyển sang mục "hướng phát triển" của báo cáo
 
 **Từ sau CP3 không sửa code đo.** Chỉ sửa bug làm sai tính đúng, và khi đó phải đo lại toàn bộ thí nghiệm liên quan.
@@ -124,8 +122,8 @@ Nếu không đạt: họp đánh giá lại khối lượng GĐ3. Nếu chưa c
 **CP4 (Chủ nhật 13/12): Đủ số liệu**
 
 - [ ] Mọi phương án còn giữ có đủ 3 lượt mỗi mức, đo trong cùng phiên với A
-- [ ] Không phương án nào vi phạm tính đúng; nếu có, đã ghi nhận và loại
-- [ ] Cấu hình tổng hợp `phase-2-final` đã đo so với A
+- [x] Không phương án nào vi phạm tính đúng; nếu có, đã ghi nhận và loại
+- [x] Cấu hình tổng hợp `phase-2-final` đã đo so với A
 - [ ] Evidence (CSV, `environment.json`, ZIP raw) đã commit, không có fixture chứa JWT
 
 Nếu không đạt: thí nghiệm thiếu số liệu được báo cáo là "chưa đo đủ", không suy diễn. Phiên 3 có thể chạy bù sang thứ Hai 14/12, nhưng không muộn hơn.
@@ -144,7 +142,7 @@ Nếu không đạt: thí nghiệm thiếu số liệu được báo cáo là "c
 - [ ] Báo cáo Pha 2 hoàn chỉnh, mỗi thí nghiệm có bảng, biểu đồ, kết luận và trade-off
 - [ ] ADR-002 đến ADR-006 ở trạng thái Accepted hoặc Rejected kèm số liệu
 - [ ] `main` chứa các phương án được giữ, `mvn verify` pass, Docker chạy được trên máy sạch
-- [ ] Tag `phase-2-final`
+- [x] Tag `phase-2-final`
 
 ## 5. Sản phẩm cuối Pha 2
 
@@ -163,23 +161,3 @@ Nếu không đạt: thí nghiệm thiếu số liệu được báo cáo là "c
 | Bắt buộc | Bước 0 (0.1–0.11), E1, E4, E5, E7 (code và test tính đúng) | Không cắt; dồn người từ mức thấp hơn sang |
 | Nên có | E2, E3, phần đo overhead của E7 | Cắt ở CP3 nếu chưa có tag; overhead E7 cắt được ở GĐ4 nếu thiếu thời gian Kaggle |
 | Có thể bỏ | E6 | Cắt đầu tiên (Người 1 ưu tiên E7 trước E6), có thể cắt sớm ngay ở CP1 nếu Bước 0 trễ; vẫn giữ `compose.scale.yaml` làm demo nếu đã có |
-
-## 7. Quy tắc làm việc
-
-- Mỗi người chỉ sửa package, migration và cache của module mình (ngoại lệ ghi ở mục 2); thay đổi `pom.xml`, `config`, `shared` phải được Người 1 duyệt.
-- Interface giữa các module merge sớm; module phụ thuộc dùng fake hoặc mock, không chờ.
-- Branch ngắn, merge tối đa 2 ngày một lần; mỗi phương án đo là một tag, không đo từ code chưa commit.
-- Mỗi người tự viết test cho phần mình; mỗi cải tiến phải có test tính đúng đi kèm.
-- Không nới ngưỡng hay giảm tải để làm đẹp kết quả; chưa đo thì ghi "chưa đo".
-- Ai bị chặn quá nửa ngày thì báo ngay trong nhóm, không chờ đến checkpoint.
-
-## 8. Kết quả checkpoint
-
-| Checkpoint | Ngày họp | Kết quả | Ghi chú, việc dời sang giai đoạn sau |
-|---|---|---|---|
-| CP1a | | | |
-| CP1 | | | |
-| CP2 | | | |
-| CP3 | | | |
-| CP4 | | | |
-| CP5 | | | |

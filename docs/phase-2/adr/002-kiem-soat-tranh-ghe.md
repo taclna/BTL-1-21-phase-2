@@ -2,7 +2,7 @@
 
 - Trạng thái: Accepted, chọn phương án B
 - Ngày: 2026-11-15, chốt 2026-12-08
-- Liên quan: [SPEC mục 9, 17](../../phase-1/SPEC.md), [contract Theater–Booking](../../phase-1/theater_booking_contract.md), [kế hoạch E1](../e1-tranh-ghe.md), [kế hoạch Pha 2](../ke-hoach.md)
+- Liên quan: [SPEC mục 9, 17](../../phase-1/SPEC.md), [contract Theater–Booking](../../phase-1/theater_booking_contract.md), [báo cáo E1](../bao-cao-phase-2.md), [kế hoạch Pha 2](../ke-hoach-thuc-nghiem.md)
 
 ## Bối cảnh
 
@@ -33,7 +33,7 @@ Phương án không xét: Redis lock hoặc hàng đợi. SPEC 3.3 loại khỏi
 
 Chọn **B**: booking lấy khóa `FOR SHARE` trên suất chiếu và dựa vào partial unique index để phát hiện ghế trùng. B đã có trong `phase-2-final`.
 
-Số liệu E1 (trung vị 3 lượt, hai phiên theo thứ tự A→B→C / C→B→A, chi tiết ở [kết quả mục 3](../ket-qua.md#3-e1-tranh-ghế)):
+Số liệu E1 (trung vị 3 lượt, hai phiên theo thứ tự A→B→C / C→B→A, chi tiết ở [kết quả mục 3](../tong-hop-ket-qua-thuc-nghiem.md#3-e1-tranh-ghế)):
 
 | Chỉ số | A | B | C |
 |---|---|---|---|

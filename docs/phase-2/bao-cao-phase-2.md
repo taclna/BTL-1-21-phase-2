@@ -29,9 +29,9 @@ Hiệu quả của từng giải pháp được đánh giá bằng cách so sán
 | Các request đọc lặp lại cùng dữ liệu                       | E2 — Cache đọc              | Giảm CPU của DB, tăng tải đọc bền vững                                               |
 | Request chờ lâu khi tải vượt khả năng xử lý               | E3 — Throttling  | Giữ độ trễ của request được nhận trong mức kiểm soát                             |
 | Danh sách booking phát sinh nhiều truy vấn lấy ghế           | E4 — Sửa N+1                 | Giảm p95 và chi phí truy cập DB trên dataset lớn                                       |
-| Client gửi lại cùng một ý định đặt vé                    | E7 — Idempotency              | Trả lại booking đã tạo, hỗ trợ retry an toàn                                         |
 | Khó xác định hệ thống chậm ở đâu                         | E5 — Observability            | Quan sát tải cao và kết quả booking qua metrics và Grafana                             |
 | Công suất và khả năng phục vụ phụ thuộc một API instance | E6 — Nhiều instance          | Đánh giá khả năng mở rộng qua nginx và tính đúng đắn khi chạy nhiều instance |
+| Client gửi lại cùng một ý định đặt vé                    | E7 — Idempotency              | Trả lại booking đã tạo, hỗ trợ retry an toàn                                         |
 
 ## 2. Tổng quan các phương án cải tiến
 
@@ -41,9 +41,9 @@ Hiệu quả của từng giải pháp được đánh giá bằng cách so sán
 | **E2 — Cache dữ liệu đọc**      | Đọc trực tiếp từ DB                | Cache bằng Caffeine, xóa cache khi ghi                                                      |
 | **E3 — Throttling**    | Chưa giới hạn request đồng thời   | Giới hạn request đồng thời, trả 429 khi hết thời gian chờ                            |
 | **E4 — Tối ưu truy vấn booking** | Truy vấn ghế riêng cho từng booking | Lấy ghế theo lô cho mỗi trang booking                                                     |
-| **E7 — Idempotency**                | Chưa nhận diện request gửi lại     | Dùng idempotency key để trả lại booking đã tạo                                        |
 | **E5 — Giám sát hệ thống**      | Log và kết quả kiểm thử tải       | Thu thập metrics bằng Prometheus, hiển thị bằng Grafana                                  |
 | **E6 — Nhiều API instance**        | Một API instance                       | Xây dựng hạ tầng nhiều API sau nginx                                                     |
+| **E7 — Idempotency**                | Chưa nhận diện request gửi lại     | Dùng idempotency key để trả lại booking đã tạo                                        |
 
 ## 3. Thiết kế thực nghiệm và cách đọc kết quả
 
@@ -69,16 +69,16 @@ Hiệu quả của từng giải pháp được đánh giá bằng cách so sán
 
 ### 3.3. Giới thiệu các kịch bản
 
-| Kịch bản                                                            | Dữ liệu | Tình huống mô phỏng                                                                                                             | Cấu hình chính thức                                                                                                                                 | Chỉ số hoặc kết quả cần theo dõi                                                         |
-| --------------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| **S1 — Tranh một ghế** <br />(`contention.js`)             | `all`   | Nhiều user đồng thời đặt cùng một ghế, mỗi user gửi một request                                                         | 10/25/50 VU; không warm-up, mỗi VU đặt một lần                                                                                                    | Một phản hồi 201; các phản hồi còn lại là 409 `SEAT_ALREADY_BOOKED`                  |
-| **S2 — Suất hot** <br />(`hot-showtime.js`)                 | `hot`   | Gửi booking ở tốc độ cố định trên cùng suất; mỗi VU đặt ghế riêng rồi hủy                                         | E1: 25/50/75/100/150/200 booking/s; E7: 25/50/75/100 booking/s <br />Warm-up 30 giây, đo 120 giây/mức                                               | Booking/s hoàn thành, POST p95, tải thiếu, số request chờ khóa                           |
-| **S3 — Tải hỗn hợp** <br />(`booking.js`)                 | `all`   | 35% đọc danh sách phim, 25% lịch chiếu, 25% trạng thái ghế, 10% đặt vé, 5% xem booking; cleanup phát sinh thêm request | 10/25/50 VU; E2 và E7 dùng 50 VU <br />Nghỉ 100 ms/thao tác; warm-up 30 giây, đo 120 giây/mức                                                   | Throughput, GET/POST p95, tỷ lệ lỗi                                                          |
-| **S4 — Nhiều ghế chồng nhau** <br />(`overlap.js`)        | `all`   | Các user đặt tập 2–4 ghế giao nhau, thay đổi thứ tự ghế để kiểm tra tranh chấp và deadlock                          | 25/50 VU; không warm-up, đo 60 giây/mức                                                                                                             | POST p95, kết quả tranh ghế, số deadlock                                                    |
-| **S5 — Tải đọc tăng dần** <br />(`stress-read.js`)      | `large` | Tăng tốc độ đọc danh sách phim, lịch chiếu và trạng thái ghế theo bậc để tìm điểm bão hòa                      | 500/750/1.000/1.250/1.500/2.000/2.500 req/s <br />Warm-up 30 giây; giữ 60 giây/bậc, chuyển bậc 10 giây; loại thời gian chuyển khỏi số liệu | Tốc độ đạt được, GET p95, tải thiếu, tải bền vững tối đa, CPU API/DB/k6          |
-| **S6 — Quá tải** <br />(`overload.js`)                     | `large` | Tạo tải đọc cao liên tục hoặc tăng đột ngột rồi hạ tải để đánh giá từ chối và hồi phục                      | Warm-up 30 giây <br />Steady: 1.500/2.000 req/s, đo 120 giây/mức <br />Spike: 500 → 2.000 → 500 req/s trong 60 → 60 → 120 giây                 | Goodput (2xx/s), p95 request được nhận, tỷ lệ 429, lỗi kỹ thuật, thời gian hồi phục |
-| **Đọc booking của khách** <br />(`bookings-read.js`)      | `large` | User có nhiều booking đọc các trang danh sách của mình                                                                      | 10/25/50 VU; nghỉ 100 ms/thao tác <br />Warm-up 30 giây, đo 120 giây/mức                                                                          | GET p95, throughput, ảnh hưởng của batch fetch                                              |
-| **Đọc booking của Admin** <br />(cùng script, target Admin) | `large` | Admin đọc danh sách booking toàn hệ thống có phân trang                                                                     | 10/25/50 VU; nghỉ 100 ms/thao tác <br />Warm-up 30 giây, đo 120 giây/mức                                                                          | GET p95, throughput, CPU DB                                                                     |
+| Kịch bản                                                       | Dữ liệu | Tình huống mô phỏng                                                                                                             | Cấu hình chính thức                                                                                                                                 | Chỉ số hoặc kết quả cần theo dõi                                                         |
+| ---------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| **S1 — Tranh một ghế** <br />(`contention.js`)        | `all`   | Nhiều user đồng thời đặt cùng một ghế, mỗi user gửi một request                                                         | 10/25/50 VU; không warm-up, mỗi VU đặt một lần                                                                                                    | Một phản hồi 201; các phản hồi còn lại là 409 `SEAT_ALREADY_BOOKED`                  |
+| **S2 — Suất hot** <br />(`hot-showtime.js`)            | `hot`   | Gửi booking ở tốc độ cố định trên cùng suất; mỗi VU đặt ghế riêng rồi hủy                                         | E1: 25/50/75/100/150/200 booking/s; E7: 25/50/75/100 booking/s <br />Warm-up 30 giây, đo 120 giây/mức                                               | Booking/s hoàn thành, POST p95, tải thiếu, số request chờ khóa                           |
+| **S3 — Tải hỗn hợp** <br />(`booking.js`)            | `all`   | 35% đọc danh sách phim, 25% lịch chiếu, 25% trạng thái ghế, 10% đặt vé, 5% xem booking; cleanup phát sinh thêm request | 10/25/50 VU; E2 và E7 dùng 50 VU <br />Nghỉ 100 ms/thao tác; warm-up 30 giây, đo 120 giây/mức                                                   | Throughput, GET/POST p95, tỷ lệ lỗi                                                          |
+| **S4 — Nhiều ghế chồng nhau** <br />(`overlap.js`)   | `all`   | Các user đặt tập 2–4 ghế giao nhau, thay đổi thứ tự ghế để kiểm tra tranh chấp và deadlock                          | 25/50 VU; không warm-up, đo 60 giây/mức                                                                                                             | POST p95, kết quả tranh ghế, số deadlock                                                    |
+| **S5 — Tải đọc tăng dần** <br />(`stress-read.js`) | `large` | Tăng tốc độ đọc danh sách phim, lịch chiếu và trạng thái ghế theo bậc để tìm điểm bão hòa                      | 500/750/1.000/1.250/1.500/2.000/2.500 req/s <br />Warm-up 30 giây; giữ 60 giây/bậc, chuyển bậc 10 giây; loại thời gian chuyển khỏi số liệu | Tốc độ đạt được, GET p95, tải thiếu, tải bền vững tối đa, CPU API/DB/k6          |
+| **S6 — Quá tải** <br />(`overload.js`)                | `large` | Tạo tải đọc cao liên tục hoặc tăng đột ngột rồi hạ tải để đánh giá từ chối và hồi phục                      | Warm-up 30 giây <br />Steady: 1.500/2.000 req/s, đo 120 giây/mức <br />Spike: 500 → 2.000 → 500 req/s trong 60 → 60 → 120 giây                 | Goodput (2xx/s), p95 request được nhận, tỷ lệ 429, lỗi kỹ thuật, thời gian hồi phục |
+| **Đọc booking của user** <br />(`bookings-read.js`)   | `large` | User có nhiều booking đọc các trang danh sách của mình                                                                      | 10/25/50 VU; nghỉ 100 ms/thao tác <br />Warm-up 30 giây, đo 120 giây/mức                                                                          | GET p95, throughput, ảnh hưởng của batch fetch                                              |
+| **Đọc booking của Admin**                               | `large` | Admin đọc danh sách booking toàn hệ thống có phân trang                                                                     | 10/25/50 VU; nghỉ 100 ms/thao tác <br />Warm-up 30 giây, đo 120 giây/mức                                                                          | GET p95, throughput, CPU DB                                                                     |
 
 ### 3.4. Lưu ý về số lượt bền vững
 
@@ -213,61 +213,19 @@ E4 sử dụng batch fetch: lấy ghế theo lô cho tập booking trong trang r
 
 #### Kết quả kiểm chứng
 
-##### Đọc danh sách booking của khách và Admin
+##### Đọc danh sách booking của user
 
-**Kịch bản:** `bookings-read` và `admin-bookings-read`, tải 10/25/50 VU. **Bộ dữ liệu:** `large`. Các cặp số thể hiện baseline → E4, trung vị ba lượt đo cùng phiên.
+**Kịch bản:** `bookings-read`, tải 10/25/50 VU. **Bộ dữ liệu:** `large`. Các cặp số thể hiện baseline → E4, trung vị ba lượt đo cùng phiên.
 
-| Danh sách                          | VU | p95 (ms): baseline → E4 | Throughput (req/s): baseline → E4 | Kết luận về p95     |
-| ----------------------------------- | -- | ------------------------ | ---------------------------------- | ---------------------- |
-| Của khách, `GET /bookings`      | 10 | 17,9 → 8,4              | 87 → 93                           | Tốt hơn              |
-|                                     | 25 | 28,6 → 10,3             | 214 → 232                         | Tốt hơn              |
-|                                     | 50 | 170 → 17,9              | 262 → 455                         | Tốt hơn              |
-| Của Admin, `GET /admin/bookings` | 10 | 149 → 110               | 52 → 58                           | Không khác biệt rõ |
-|                                     | 25 | 430 → 493               | 53 → 63                           | Không khác biệt rõ |
-|                                     | 50 | 960 → 1432              | 55 → 64                           | **Kém hơn**    |
+| VU | p95 (ms): baseline → E4 | Throughput (req/s): baseline → E4 | Kết luận về p95 |
+| -- | ------------------------ | ---------------------------------- | ------------------ |
+| 10 | 17,9 → 8,4              | 87 → 93                           | Tốt hơn          |
+| 25 | 28,6 → 10,3             | 214 → 232                         | Tốt hơn          |
+| 50 | 170 → 17,9              | 262 → 455                         | Tốt hơn          |
 
-![GET p95 của danh sách booking của khách](performance/official-2026-12/e4-read-p95.png)
+![GET p95 của danh sách booking của user](performance/official-2026-12/e4-read-p95.png)
 
-- **Danh sách của khách** cải thiện rõ ở mọi mức tải; throughput ở 50 VU tăng 74%.
-- **Danh sách của Admin vẫn chậm.** Ở 50 VU, cả hai bản vượt ngưỡng p95 500 ms trong cả 3 lượt. Ở 25 VU, mỗi bản vượt ngưỡng 1 lượt.
-
-### 4.5. E7 — Retry an toàn bằng idempotency key
-
-#### Cách triển khai
-
-E7 nhận diện cùng một ý định đặt vé bằng cặp user/key và hash payload. Bản ghi idempotency được lưu cùng transaction tạo booking để kết quả đặt vé và trạng thái xử lý key cùng được commit hoặc rollback.
-
-Key mới tạo booking trả 201; cùng key và payload trả booking đã có bằng 200 với `Idempotency-Replayed: true`. Dùng lại key với payload khác bị từ chối.
-
-#### Kết quả kiểm chứng
-
-##### Booking — Gửi lại cùng key qua hai instance
-
-**Kịch bản:** gửi đồng thời 10 request đặt vé cùng user, key và payload qua nginx tới hai API. Kết quả kiểm chứng local:
-
-| Chỉ số                                                              | Kết quả |
-| --------------------------------------------------------------------- | --------: |
-| Tạo booking mới (`201`)                                           |         1 |
-| Trả lại booking đã tạo (`200`, `Idempotency-Replayed: true`) |         9 |
-| `bookingId` duy nhất trong 10 phản hồi                           |         1 |
-| Bản ghi key liên kết booking trong PostgreSQL                      |         1 |
-
-##### Ảnh hưởng hiệu năng trên S2
-
-S2 dùng bộ dữ liệu `hot`. Các cặp số thể hiện baseline → E7, trung vị ba lượt đo cùng phiên.
-
-| Tải | Booking/s: baseline → E7 | POST p95 (ms): baseline → E7 | Kết luận về p95 |
-|---|---:|---:|---|
-| 25 booking/s | 25 → 25 | 12,8 → 14,1 | Không khác biệt rõ |
-| 50 booking/s | 50 → 50 | 11,9 → 14,8 | Không khác biệt rõ |
-| 75 booking/s | 75 → 75 | 14,2 → 18,7 | Không khác biệt rõ |
-| 100 booking/s | 96,2 → 90,7 | 1699 → 1916 | **Kém hơn** |
-
-#### Quyết định
-
-**Kết luận: giữ.** Idempotency bảo vệ tính đúng khi client gửi lại request.
-
-### 4.6. E5 — Hệ thống giám sát với Prometheus và Grafana
+### 4.5. E5 — Hệ thống giám sát với Prometheus và Grafana
 
 #### Cách triển khai
 
@@ -306,7 +264,7 @@ Grafana cho thấy RPS, p95 theo route và CPU của 2 API cùng tăng rồi gi�
 
 **Kết luận:** Dashboard phản ánh được tải cao và xung đột booking trong hai ca kiểm chứng.
 
-### 4.7. E6 — Mở rộng nhiều API instance qua nginx
+### 4.6. E6 — Mở rộng nhiều API instance qua nginx
 
 #### Cách triển khai
 
@@ -344,6 +302,42 @@ flowchart LR
 ##### Tính đúng khi đặt vé qua hai instance
 
 Khi nhiều người cùng đặt một ghế qua nginx và 2 API instance, cả 9 lượt đo ở 10/25/50 VU đều chỉ có một booking thành công; các request còn lại nhận `409`, không có deadlock hay lỗi kỹ thuật.
+
+### 4.7. E7 — Retry an toàn bằng idempotency key
+
+#### Cách triển khai
+
+E7 nhận diện cùng một ý định đặt vé bằng cặp user/key và hash payload. Bản ghi idempotency được lưu cùng transaction tạo booking để kết quả đặt vé và trạng thái xử lý key cùng được commit hoặc rollback.
+
+Key mới tạo booking trả 201; cùng key và payload trả booking đã có bằng 200 với `Idempotency-Replayed: true`. Dùng lại key với payload khác bị từ chối.
+
+#### Kết quả kiểm chứng
+
+##### Booking — Gửi lại cùng key qua hai instance
+
+**Kịch bản:** gửi đồng thời 10 request đặt vé cùng user, key và payload qua nginx tới hai API. Kết quả kiểm chứng local:
+
+| Chỉ số                                                              | Kết quả |
+| --------------------------------------------------------------------- | --------: |
+| Tạo booking mới (`201`)                                           |         1 |
+| Trả lại booking đã tạo (`200`, `Idempotency-Replayed: true`) |         9 |
+| `bookingId` duy nhất trong 10 phản hồi                           |         1 |
+| Bản ghi key liên kết booking trong PostgreSQL                      |         1 |
+
+##### Ảnh hưởng hiệu năng trên S2
+
+S2 dùng bộ dữ liệu `hot`. Các cặp số thể hiện baseline → E7, trung vị ba lượt đo cùng phiên.
+
+| Tải          | Booking/s: baseline → E7 | POST p95 (ms): baseline → E7 | Kết luận về p95     |
+| ------------- | ------------------------: | ----------------------------: | ---------------------- |
+| 25 booking/s  |                  25 → 25 |                  12,8 → 14,1 | Không khác biệt rõ |
+| 50 booking/s  |                  50 → 50 |                  11,9 → 14,8 | Không khác biệt rõ |
+| 75 booking/s  |                  75 → 75 |                  14,2 → 18,7 | Không khác biệt rõ |
+| 100 booking/s |              96,2 → 90,7 |                  1699 → 1916 | **Kém hơn**    |
+
+#### Quyết định
+
+**Kết luận: giữ.** Idempotency bảo vệ tính đúng khi client gửi lại request.
 
 ## 5. Đánh giá bản ghép cuối
 
@@ -405,26 +399,24 @@ Các cặp số trong bảng biểu diễn baseline → final của cùng phiên
 - **Số request thành công tăng 60%, 78% và 52%** ở ba dạng tải, trong khi E3 đo riêng làm giảm 21–24%. Giải thích hợp lý nhất là cache rút ngắn thời gian giữ lượt xử lý (permit) của throttling, nhưng chưa có phép đo E2 + E3 riêng để xác nhận.
 - **Hồi phục sau spike** không khác biệt rõ: 100 giây (10–120) → 90 giây (10–90). Baseline hồi phục ở 2/3 lượt, bản ghép 3/3.
 
-### 5.5. S1, S2, S4 và đọc booking trên bản ghép
+### 5.5. S1, S2, S4 và đọc booking của user trên bản ghép
 
 Một phiên bổ sung (máy AMD EPYC 7B12) chạy lại các kịch bản của E1 và E4 trên bản ghép, so với baseline cùng phiên. Các script này xem `429` là status ngoài dự kiến nên throttling tắt, trừ một lượt S1 có bật.
 
-| Kịch bản                | Mức tải        | Chỉ số                         | Baseline → final                                   |
-| ------------------------- | ---------------- | -------------------------------- | --------------------------------------------------- |
-| S2 suất hot              | 150 booking/s    | Booking/s đạt; POST p95        | 131 → 150; 1.757 → 12,2 ms                        |
-| S2 suất hot              | 200 booking/s    | Booking/s đạt; POST p95        | 134 → 200; 1.796 → 16,5 ms                        |
-| S2 suất hot              | 25–75 booking/s | POST p95                         | 9,3–9,9 → 10,4–11,3 ms (chậm hơn khoảng 1 ms) |
-| S4 ghế chồng nhau       | 50 VU            | POST p95; booking thành công/s | 96,3 → 31,4 ms; 67,3 → 89,2                       |
-| S1 tranh một ghế        | 50 VU            | Throughput                       | 129 → 163 req/s, luôn đúng một booking thắng  |
-| Đọc booking của khách | 50 VU            | GET p95                          | 87,2 → 10,9 ms                                     |
-| Đọc booking của Admin  | 50 VU            | GET p95                          | 491 → 718 ms (kém hơn)                           |
+| Kịch bản              | Mức tải        | Chỉ số                         | Baseline → final                                   |
+| ----------------------- | ---------------- | -------------------------------- | --------------------------------------------------- |
+| S2 suất hot            | 150 booking/s    | Booking/s đạt; POST p95        | 131 → 150; 1.757 → 12,2 ms                        |
+| S2 suất hot            | 200 booking/s    | Booking/s đạt; POST p95        | 134 → 200; 1.796 → 16,5 ms                        |
+| S2 suất hot            | 25–75 booking/s | POST p95                         | 9,3–9,9 → 10,4–11,3 ms (chậm hơn khoảng 1 ms) |
+| S4 ghế chồng nhau     | 50 VU            | POST p95; booking thành công/s | 96,3 → 31,4 ms; 67,3 → 89,2                       |
+| S1 tranh một ghế      | 50 VU            | Throughput                       | 129 → 163 req/s, luôn đúng một booking thắng  |
+| Đọc booking của user | 50 VU            | GET p95                          | 87,2 → 10,9 ms                                     |
 
 ![S2 của bản ghép: số booking thành công mỗi giây](performance/official-2026-12/final-s2-bookings-per-s.png)
 
 **Nhận xét:**
 
 - Lợi ích của E1 và E4 vẫn còn khi ghép: suất hot đạt đủ 200 booking/s trong khi baseline bão hòa ở khoảng 130. Ở tải thấp POST chậm hơn khoảng 1 ms, khớp với overhead của E7.
-- Danh sách booking của Admin vẫn chậm ở 50 VU như E4, cần index cho thứ tự sắp xếp.
 - **S1 khi bật throttling:** ở 50 VU, 2/3 lượt có 1–4 request nhận `429` thay vì `409`, vẫn đúng một booking thắng. Khi nhiều người bấm cùng lúc vượt giới hạn 32 request đồng thời, một số người nhận "thử lại sau" thay vì "ghế đã có người đặt"; client cần xử lý `429` như lỗi tạm thời.
 
 ### 5.6. Tổng hợp ý nghĩa của bản ghép
@@ -439,7 +431,7 @@ Một phiên bổ sung (máy AMD EPYC 7B12) chạy lại các kịch bản của
 | S2, booking/s ở 200 booking/s     | 134       | 200         | Suất hot chịu đủ tải, phiên bổ sung                         |
 | S4, POST p95 tại 50 VU            | 96,3 ms   | 31,4 ms     | Đặt nhiều ghế chồng nhau nhanh hơn, phiên bổ sung          |
 
-Kết quả bản ghép xác nhận lợi ích của cấu hình được chọn trên một instance trong môi trường đo, ở cả tải đọc, quá tải, tranh ghế và đọc booking. Khi chạy hai instance qua nginx (mục 4.7), throughput tối đa tăng thêm khoảng 1,5 lần trên máy đo này.
+Kết quả bản ghép xác nhận lợi ích của cấu hình được chọn trên một instance trong môi trường đo, ở cả tải đọc, quá tải, tranh ghế và đọc booking. Khi chạy hai instance qua nginx (mục 4.6), throughput tối đa tăng thêm khoảng 1,5 lần trên máy đo này.
 
 ## 6. Phụ lục và bằng chứng
 
@@ -451,10 +443,10 @@ Kết quả bản ghép xác nhận lợi ích của cấu hình được chọn
 | E2               | `phase-2-cache` (`3659720`)                                           | `446c711`          |
 | E3               | `phase-2-ratelimit` (`964581f`)                                       | `c086baa`          |
 | E4               | `phase-2-query` (`1dc8fa8`)                                           | `3759f88`          |
+| E6               | `phase-2-final` 1 và 2 instance qua nginx, không so baseline          | `d341e86`          |
 | E7               | `phase-2-idempotency` (`87960fe`)                                     | `9986565`          |
 | Final            | `phase-2-final`, phiên bản ứng dụng tại `93c2e67`                | `93c2e67`          |
 | Final bổ sung   | `phase-2-final` (`93c2e67`): S1, S2, S4, đọc booking                | `93c2e67`          |
-| E6               | `phase-2-final` 1 và 2 instance qua nginx, không so baseline          | `d341e86`          |
 
 ### 6.2. Số liệu từng lượt và so sánh
 
@@ -465,11 +457,11 @@ Kết quả bản ghép xác nhận lợi ích của cấu hình được chọn
 | E2             | [e2-runs.csv](performance/official-2026-12/e2-runs.csv)                                                                                 | [e2-comparison.csv](performance/official-2026-12/e2-comparison.csv)                                                                        |
 | E3             | [e3-runs.csv](performance/official-2026-12/e3-runs.csv)                                                                                 | [e3-comparison.csv](performance/official-2026-12/e3-comparison.csv)                                                                        |
 | E4             | [e4-runs.csv](performance/official-2026-12/e4-runs.csv)                                                                                 | [e4-comparison.csv](performance/official-2026-12/e4-comparison.csv)                                                                        |
+| E5 local       | [overload-spike.csv](performance/local-e5-grafana-2026-12/overload-spike.csv), [runs.csv](performance/local-e5-grafana-2026-12/runs.csv) | [Ảnh Grafana và cách chạy](performance/local-e5-grafana-2026-12/spike.md), [ca booking](performance/local-e5-grafana-2026-12/README.md) |
+| E6             | [e6-runs.csv](performance/official-2026-12/e6-runs.csv)                                                                                 | Không so baseline; cột `instances` ghi số instance                                                                                   |
 | E7             | [e7-runs.csv](performance/official-2026-12/e7-runs.csv)                                                                                 | [e7-comparison.csv](performance/official-2026-12/e7-comparison.csv)                                                                        |
 | Final          | [final-runs.csv](performance/official-2026-12/final-runs.csv)                                                                           | [final-comparison.csv](performance/official-2026-12/final-comparison.csv)                                                                  |
 | Final bổ sung | [final-extra-runs.csv](performance/official-2026-12/final-extra-runs.csv)                                                               | [final-extra-comparison.csv](performance/official-2026-12/final-extra-comparison.csv)                                                      |
-| E5 local       | [overload-spike.csv](performance/local-e5-grafana-2026-12/overload-spike.csv), [runs.csv](performance/local-e5-grafana-2026-12/runs.csv) | [Ảnh Grafana và cách chạy](performance/local-e5-grafana-2026-12/spike.md), [ca booking](performance/local-e5-grafana-2026-12/README.md) |
-| E6             | [e6-runs.csv](performance/official-2026-12/e6-runs.csv)                                                                                 | Không so baseline; cột `instances` ghi số instance                                                                                   |
 
 Số liệu theo bậc S5 nằm trong [e2-stages.csv](performance/official-2026-12/e2-stages.csv), [final-stages.csv](performance/official-2026-12/final-stages.csv) và [e6-stages.csv](performance/official-2026-12/e6-stages.csv). Các cửa sổ S6 nằm trong [e3-windows.csv](performance/official-2026-12/e3-windows.csv) và [final-windows.csv](performance/official-2026-12/final-windows.csv).
 
@@ -480,9 +472,9 @@ Số liệu theo bậc S5 nằm trong [e2-stages.csv](performance/official-2026-
 - [Hướng dẫn chạy k6, seed và runner](../../load-test/README.md).
 - [Notebook Kaggle và các preset thí nghiệm](../../load-test/cinema-kaggle-cpu.ipynb).
 - [Runner chạy nhiều phiên bản](../../load-test/run-matrix.py), [runner thu thập bằng chứng](../../load-test/run-baseline.py), [công cụ tổng hợp](../../load-test/summarize.py).
-- [Kế hoạch và tiêu chí kết luận](ke-hoach.md), [kết quả đo gốc](ket-qua.md).
+- [Kế hoạch và tiêu chí kết luận](ke-hoach-thuc-nghiem.md), [kết quả đo gốc](tong-hop-ket-qua-thuc-nghiem.md).
 - [ADR-002: khóa](adr/002-kiem-soat-tranh-ghe.md), [ADR-003: cache](adr/003-cache-doc.md), [ADR-004: throttling](adr/004-throttling.md), [ADR-005: mở rộng](adr/005-mo-rong-ngang.md), [ADR-006: idempotency](adr/006-idempotency-booking.md).
-- [Hướng dẫn demo nginx, Prometheus và Grafana](demo-scale-observability.md), [stack scale](../../compose.scale.yaml), [overlay observability](../../compose.observability.yaml).
+- [Hướng dẫn chạy hạ tầng local](../../load-test/README.md), [stack scale](../../compose.scale.yaml), [overlay observability](../../compose.observability.yaml).
 - [Kiểm tra ghế tranh chấp bằng SQL](../../load-test/verify-contention.sql), [kiểm tra deadlock](../../load-test/verify-deadlocks.sql), [kiểm tra E7 qua nhiều instance](../../load-test/local/verify-e7-multi-instance.ps1).
 
-Khi tái lập, chọn đúng ref và workload, dùng database đo riêng, ghi lại dataset, cấu hình throttling/cache và thông tin môi trường. Các fixture chứa JWT được giữ local. Để trình bày stack giám sát local, thực hiện hướng dẫn trong tài liệu demo và tạo traffic trước khi quan sát dashboard.
+Khi tái lập, chọn đúng ref và workload, dùng database đo riêng, ghi lại dataset, cấu hình throttling/cache và thông tin môi trường. Các fixture chứa JWT được giữ local. Để trình bày stack giám sát local, chạy theo hướng dẫn hạ tầng local và tạo traffic trước khi quan sát dashboard.

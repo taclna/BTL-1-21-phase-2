@@ -1,4 +1,4 @@
-// E4: paged booking lists on the large dataset (Phase 2, docs/phase-2/ke-hoach.md section 8).
+// E4: paged booking lists on the large dataset (Phase 2, docs/phase-2/ke-hoach-thuc-nghiem.md section 8).
 // TARGET=user reads GET /bookings as the heavy users (200-500 bookings each); TARGET=admin reads
 // GET /admin/bookings. They are separate runs so the cost of sorting and counting the whole table for
 // the admin list does not hide the cost of loading seats per booking (N+1) in the user list.

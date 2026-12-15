@@ -2,7 +2,7 @@
 
 - Trạng thái: Accepted, chọn phương án 2 (Caffeine) cho một instance
 - Ngày: 2026-11-15, chốt 2026-12-08
-- Liên quan: [kế hoạch Pha 2 mục 6](../ke-hoach.md#6-e2-cache-đọc), [SPEC mục 17, 21](../../phase-1/SPEC.md)
+- Liên quan: [kế hoạch Pha 2 mục 6](../ke-hoach-thuc-nghiem.md#6-e2-cache-đọc), [SPEC mục 17, 21](../../phase-1/SPEC.md)
 
 ## Bối cảnh
 
@@ -24,7 +24,7 @@ Phương án 2 và 3 dùng cùng annotation, chỉ khác `spring.cache.type`, n�
 
 Dùng phương án 2: Caffeine, mỗi cache tối đa 5000 mục, TTL 60 giây. Phương án 3 chỉ có ý nghĩa khi có nhiều instance nên thuộc E6 và chưa được đo.
 
-Số liệu E2 (trung vị 3 lượt, cùng phiên, chi tiết ở [kết quả mục 4](../ket-qua.md#4-e2-cache-đọc)):
+Số liệu E2 (trung vị 3 lượt, cùng phiên, chi tiết ở [kết quả mục 4](../tong-hop-ket-qua-thuc-nghiem.md#4-e2-cache-đọc)):
 
 | Chỉ số | Không cache | Caffeine |
 |---|---|---|

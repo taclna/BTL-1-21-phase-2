@@ -1,4 +1,4 @@
-// S5: stress test for the public read workload (Phase 2, docs/phase-2/ke-hoach.md section 4).
+// S5: stress test for the public read workload (Phase 2, docs/phase-2/ke-hoach-thuc-nghiem.md section 4).
 // Open model: k6 keeps the target arrival rate even when the API slows down, so the saturation
 // point shows up as rising latency and missing requests instead of being hidden by slower VUs.
 import exec from 'k6/execution';
