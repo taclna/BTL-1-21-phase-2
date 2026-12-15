@@ -27,7 +27,7 @@ Hiệu quả của từng giải pháp được đánh giá bằng cách so sán
 | ------------------------------------------------------------------ | ------------------------------ | -------------------------------------------------------------------------------------------- |
 | Các booking khác ghế nhưng cùng suất phải chờ nhau         | E1 — Kiểm soát đồng thời | Tăng số booking xử lý mỗi giây, giữ tính đúng đắn                                |
 | Các request đọc lặp lại cùng dữ liệu                       | E2 — Cache đọc              | Giảm CPU của DB, tăng tải đọc bền vững                                               |
-| Request chờ lâu khi tải vượt khả năng xử lý               | E3 — Throttling  | Giữ độ trễ của request được nhận trong mức kiểm soát                             |
+| Request chờ lâu khi tải vượt khả năng xử lý               | E3 — Throttling               | Giữ độ trễ của request được nhận trong mức kiểm soát                             |
 | Danh sách booking phát sinh nhiều truy vấn lấy ghế           | E4 — Sửa N+1                 | Giảm p95 và chi phí truy cập DB trên dataset lớn                                       |
 | Khó xác định hệ thống chậm ở đâu                         | E5 — Observability            | Quan sát tải cao và kết quả booking qua metrics và Grafana                             |
 | Công suất và khả năng phục vụ phụ thuộc một API instance | E6 — Nhiều instance          | Đánh giá khả năng mở rộng qua nginx và tính đúng đắn khi chạy nhiều instance |
@@ -39,7 +39,7 @@ Hiệu quả của từng giải pháp được đánh giá bằng cách so sán
 | ------------------------------------------ | --------------------------------------- | --------------------------------------------------------------------------------------------- |
 | **E1 — Kiểm soát đồng thời**   | Khóa độc quyền suất chiếu         | Triển khai khóa chia sẻ suất chiếu (B) và khóa chia sẻ kết hợp khóa từng ghế (C) |
 | **E2 — Cache dữ liệu đọc**      | Đọc trực tiếp từ DB                | Cache bằng Caffeine, xóa cache khi ghi                                                      |
-| **E3 — Throttling**    | Chưa giới hạn request đồng thời   | Giới hạn request đồng thời, trả 429 khi hết thời gian chờ                            |
+| **E3 — Throttling**                 | Chưa giới hạn request đồng thời   | Giới hạn request đồng thời, trả 429 khi hết thời gian chờ                            |
 | **E4 — Tối ưu truy vấn booking** | Truy vấn ghế riêng cho từng booking | Lấy ghế theo lô cho mỗi trang booking                                                     |
 | **E5 — Giám sát hệ thống**      | Log và kết quả kiểm thử tải       | Thu thập metrics bằng Prometheus, hiển thị bằng Grafana                                  |
 | **E6 — Nhiều API instance**        | Một API instance                       | Xây dựng hạ tầng nhiều API sau nginx                                                     |
@@ -175,7 +175,7 @@ Cache chứa dữ liệu phim, lịch và snapshot suất kèm sơ đồ ghế. 
 
 #### Cách triển khai
 
-E3 áp dụng mẫu **Throttling**: server tự đo tải và từ chối bớt request khi sắp quá tải. Thước đo tải là số request đang xử lý: một semaphore trong filter giới hạn 32 request xử lý đồng thời trên mỗi instance. Request chờ tối đa 50 ms, sau đó nhận 429 nếu chưa có lượt xử lý. Phản hồi có `Retry-After` để client biết cần thử lại. Đây không phải rate limiting: rate limiting là bên gửi tự giảm tốc để không vượt hạn mức, còn throttling là bên nhận tự vệ ([ADR-004](adr/004-throttling.md)). Tên kỹ thuật cũ như tag `phase-2-ratelimit` và biến `CINEMA_RATELIMIT_ENABLED` được giữ nguyên.
+E3 đặt semaphore tại filter để giới hạn 32 request xử lý đồng thời trên mỗi instance. Request chờ tối đa 50 ms, sau đó nhận 429 nếu chưa có lượt xử lý. Phản hồi có `Retry-After` để client biết cần thử lại.
 
 Mục tiêu là đánh giá đồng thời **độ trễ của request được nhận** và **số request thành công**.
 
@@ -243,22 +243,25 @@ Dashboard có 11 panel, chia thành ba nhóm chính:
 
 ##### S6 — Theo dõi tải tăng đột ngột
 
-**Kịch bản:** tăng tải đọc mục tiêu 200 → 2.000 → 200 req/s qua hai API sau nginx.
+**Kịch bản:** tăng tải đọc mục tiêu 200 → 2.000 → 200 req/s qua hai API sau nginx, tối đa 400 VU, không warm-up.
 
-| Chỉ số                     | Trước spike | Trong spike | Sau khi hạ tải 10–20 giây |
-| ---------------------------- | ------------: | ----------: | ----------------------------: |
-| Tốc độ thực gửi (req/s) |         199,6 |     1.525,5 |                         200,0 |
-| p95 phía k6 (ms)            |           9,7 |       664,9 |                           5,2 |
+| Chỉ số                     | Trước spike | Trong spike | Từ giây thứ 10 sau spike |
+| ---------------------------- | ------------: | ----------: | --------------------------: |
+| Tốc độ thực gửi (req/s) |         199,0 |     1.179,0 |                       200,0 |
+| p95 phía k6 (ms)            |          29,4 |       768,9 |                         6,8 |
+| Tải thiếu                  |         0,50% |      41,05% |                          0% |
 
-Grafana cho thấy RPS, p95 theo route và CPU của 2 API cùng tăng rồi giảm. k6 chạm giới hạn 400 VU nên không gửi đủ 2.000 req/s; lượt này không có `429` hoặc lỗi kỹ thuật.
+Grafana cho thấy RPS, p95 theo route và CPU của hai API cùng tăng rồi giảm; k6 chạm giới hạn 400 VU nên không gửi đủ 2.000 req/s, nhưng không ghi nhận `429` hoặc lỗi kỹ thuật.
 
-![Grafana: p95 theo route tăng trong pha tải cao](performance/local-e5-grafana-2026-12/overload-p95.png)
+![Grafana S6: RPS, p95, CPU và tỷ lệ 5xx trong cùng lượt đo](performance/local-e5-grafana-2026-12/s6-spike-dashboard-2026-12-15-v2.png)
 
 ##### Booking — Theo dõi tranh cùng một ghế
 
-**Kịch bản:** 10 VU cùng đặt một ghế, lặp 9 lượt với ghế mới. k6 ghi **9 booking thành công, 81 phản hồi `409`, 0 kết quả bất thường**; counter Prometheus khớp 9/81. Grafana hiển thị booking thành công và xung đột ghế, giúp nhận ra `409` là kết quả tranh ghế dự kiến.
+**Kịch bản:** 10 VU cùng đặt một ghế, lặp 9 lượt với ghế mới qua hai API sau nginx. k6 ghi **9 booking thành công, 81 phản hồi `409`, 0 kết quả bất thường**; counter Prometheus tăng đúng 9/81 và DB xác nhận mỗi ghế chỉ có một booking đang giữ.
 
-![Grafana: booking thành công và xung đột ghế](performance/local-e5-grafana-2026-12/booking-outcomes.png)
+Grafana hiển thị booking thành công và xung đột ghế tương ứng với các phản hồi `201` và `409`; không ghi nhận `429` hoặc lỗi kỹ thuật.
+
+![Grafana Booking: Booking outcomes và API requests by status của POST booking](performance/local-e5-grafana-2026-12/booking-contention-dashboard-2026-12-16-v2.png)
 
 #### Quyết định
 
@@ -450,18 +453,18 @@ Kết quả bản ghép xác nhận lợi ích của cấu hình được chọn
 
 ### 6.2. Số liệu từng lượt và so sánh
 
-| Bộ đo        | Số liệu từng lượt                                                                                                                 | So sánh với baseline hoặc minh chứng                                                                                                  |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| E1, A→B→C    | [e1-runs.csv](performance/official-2026-12/e1-runs.csv)                                                                                 | [e1-comparison.csv](performance/official-2026-12/e1-comparison.csv)                                                                        |
-| E1, C→B→A    | [e1-reverse-runs.csv](performance/official-2026-12/e1-reverse-runs.csv)                                                                 | [e1-reverse-comparison.csv](performance/official-2026-12/e1-reverse-comparison.csv)                                                        |
-| E2             | [e2-runs.csv](performance/official-2026-12/e2-runs.csv)                                                                                 | [e2-comparison.csv](performance/official-2026-12/e2-comparison.csv)                                                                        |
-| E3             | [e3-runs.csv](performance/official-2026-12/e3-runs.csv)                                                                                 | [e3-comparison.csv](performance/official-2026-12/e3-comparison.csv)                                                                        |
-| E4             | [e4-runs.csv](performance/official-2026-12/e4-runs.csv)                                                                                 | [e4-comparison.csv](performance/official-2026-12/e4-comparison.csv)                                                                        |
-| E5 local       | [overload-spike.csv](performance/local-e5-grafana-2026-12/overload-spike.csv), [runs.csv](performance/local-e5-grafana-2026-12/runs.csv) | [Ảnh Grafana và cách chạy](performance/local-e5-grafana-2026-12/spike.md), [ca booking](performance/local-e5-grafana-2026-12/README.md) |
-| E6             | [e6-runs.csv](performance/official-2026-12/e6-runs.csv)                                                                                 | Không so baseline; cột `instances` ghi số instance                                                                                   |
-| E7             | [e7-runs.csv](performance/official-2026-12/e7-runs.csv)                                                                                 | [e7-comparison.csv](performance/official-2026-12/e7-comparison.csv)                                                                        |
-| Final          | [final-runs.csv](performance/official-2026-12/final-runs.csv)                                                                           | [final-comparison.csv](performance/official-2026-12/final-comparison.csv)                                                                  |
-| Final bổ sung | [final-extra-runs.csv](performance/official-2026-12/final-extra-runs.csv)                                                               | [final-extra-comparison.csv](performance/official-2026-12/final-extra-comparison.csv)                                                      |
+| Bộ đo        | Số liệu từng lượt                                                                                                                                                    | So sánh với baseline hoặc minh chứng                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| E1, A→B→C    | [e1-runs.csv](performance/official-2026-12/e1-runs.csv)                                                                                                                    | [e1-comparison.csv](performance/official-2026-12/e1-comparison.csv)                                                                        |
+| E1, C→B→A    | [e1-reverse-runs.csv](performance/official-2026-12/e1-reverse-runs.csv)                                                                                                    | [e1-reverse-comparison.csv](performance/official-2026-12/e1-reverse-comparison.csv)                                                        |
+| E2             | [e2-runs.csv](performance/official-2026-12/e2-runs.csv)                                                                                                                    | [e2-comparison.csv](performance/official-2026-12/e2-comparison.csv)                                                                        |
+| E3             | [e3-runs.csv](performance/official-2026-12/e3-runs.csv)                                                                                                                    | [e3-comparison.csv](performance/official-2026-12/e3-comparison.csv)                                                                        |
+| E4             | [e4-runs.csv](performance/official-2026-12/e4-runs.csv)                                                                                                                    | [e4-comparison.csv](performance/official-2026-12/e4-comparison.csv)                                                                        |
+| E5 local       | [S6: overload-spike-2026-12-15.csv](performance/local-e5-grafana-2026-12/overload-spike-2026-12-15.csv), [booking: runs.csv](performance/local-e5-grafana-2026-12/runs.csv) | [Dashboard S6 và cách chạy](performance/local-e5-grafana-2026-12/spike.md), [ca booking](performance/local-e5-grafana-2026-12/README.md) |
+| E6             | [e6-runs.csv](performance/official-2026-12/e6-runs.csv)                                                                                                                    | Không so baseline; cột `instances` ghi số instance                                                                                   |
+| E7             | [e7-runs.csv](performance/official-2026-12/e7-runs.csv)                                                                                                                    | [e7-comparison.csv](performance/official-2026-12/e7-comparison.csv)                                                                        |
+| Final          | [final-runs.csv](performance/official-2026-12/final-runs.csv)                                                                                                              | [final-comparison.csv](performance/official-2026-12/final-comparison.csv)                                                                  |
+| Final bổ sung | [final-extra-runs.csv](performance/official-2026-12/final-extra-runs.csv)                                                                                                  | [final-extra-comparison.csv](performance/official-2026-12/final-extra-comparison.csv)                                                      |
 
 Số liệu theo bậc S5 nằm trong [e2-stages.csv](performance/official-2026-12/e2-stages.csv), [final-stages.csv](performance/official-2026-12/final-stages.csv) và [e6-stages.csv](performance/official-2026-12/e6-stages.csv). Các cửa sổ S6 nằm trong [e3-windows.csv](performance/official-2026-12/e3-windows.csv) và [final-windows.csv](performance/official-2026-12/final-windows.csv).
 

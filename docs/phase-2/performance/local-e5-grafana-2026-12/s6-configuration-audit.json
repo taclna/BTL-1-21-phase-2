@@ -1,0 +1,437 @@
+{
+  "apiImage": "sha256:ffff1284ff585737649e924693cd3a67c4f5c41989cf359fb1952f32e55e4c7c",
+  "jarSha256": "95cb667751bd783ea960dd80f00091b117128a97306b028d42b17a956cfddd70",
+  "profiles": [
+    "local",
+    "observability"
+  ],
+  "apiCount": 2,
+  "apiMemoryLimit": 0,
+  "apiNanoCpus": 0,
+  "runs": [
+    {
+      "case": "default",
+      "cache": "caffeine",
+      "rateLimitEnabled": true,
+      "maxConcurrentRequests": 32,
+      "maxWaitMs": 50,
+      "state": "API đã chạy ổn định",
+      "metadata": {
+        "script": "overload",
+        "measuredAt": "2026-12-15T16:42:21.838Z",
+        "baseUrl": "http://127.0.0.1:8080",
+        "gitCommit": "d1621a073bbe1f4ac868a3e0b3b66b6876bf45ff",
+        "profile": "spike",
+        "model": "open model; one public read request per iteration; 2xx = accepted, 429 = rejected, other = failed",
+        "rate": null,
+        "warmupSeconds": 0,
+        "warmupRate": 300,
+        "durationSeconds": null,
+        "spike": {
+          "baseRate": 200,
+          "spikeRate": 2000,
+          "beforeSeconds": 20,
+          "spikeSeconds": 20,
+          "afterSeconds": 30,
+          "windowSeconds": 10,
+          "recoveryFactor": 2
+        },
+        "maxVUs": 400,
+        "sloReadP95Ms": 500,
+        "resources": "collect separately; not included in k6 metrics"
+      },
+      "result": {
+        "profile": "spike",
+        "windows": [
+          {
+            "window": "before",
+            "targetRate": 200,
+            "seconds": 20,
+            "offeredRate": 199.45,
+            "goodput": 199.45,
+            "rejectedRate": 0,
+            "failedRate": 0,
+            "missingRate": 0.00275000000000003,
+            "acceptedP50Ms": 2.6672,
+            "acceptedP95Ms": 6.127259999999999,
+            "acceptedP99Ms": 16.42266799999996
+          },
+          {
+            "window": "spike",
+            "targetRate": 2000,
+            "seconds": 20,
+            "offeredRate": 1950.5,
+            "goodput": 1950.5,
+            "rejectedRate": 0,
+            "failedRate": 0,
+            "missingRate": 0.02475000000000005,
+            "acceptedP50Ms": 1.6622,
+            "acceptedP95Ms": 5.171829999999997,
+            "acceptedP99Ms": 11.9249
+          },
+          {
+            "window": "after-0",
+            "targetRate": 200,
+            "seconds": 10,
+            "offeredRate": 299,
+            "goodput": 299,
+            "rejectedRate": 0,
+            "failedRate": 0,
+            "missingRate": 0,
+            "acceptedP50Ms": 2.29805,
+            "acceptedP95Ms": 5.300704999999991,
+            "acceptedP99Ms": 19.03108600000005
+          },
+          {
+            "window": "after-10",
+            "targetRate": 200,
+            "seconds": 10,
+            "offeredRate": 200,
+            "goodput": 200,
+            "rejectedRate": 0,
+            "failedRate": 0,
+            "missingRate": 0,
+            "acceptedP50Ms": 2.6148499999999997,
+            "acceptedP95Ms": 6.514024999999998,
+            "acceptedP99Ms": 14.454745999999997
+          },
+          {
+            "window": "after-20",
+            "targetRate": 200,
+            "seconds": 10,
+            "offeredRate": 201,
+            "goodput": 201,
+            "rejectedRate": 0,
+            "failedRate": 0,
+            "missingRate": 0,
+            "acceptedP50Ms": 2.4823500000000003,
+            "acceptedP95Ms": 4.64182,
+            "acceptedP99Ms": 9.014058000000015
+          }
+        ],
+        "droppedIterations": 0,
+        "recoveryLimitMs": 12.254519999999998,
+        "recoverySeconds": 0,
+        "recoveredWithinRun": true
+      }
+    },
+    {
+      "case": "baseline",
+      "cache": "none",
+      "rateLimitEnabled": false,
+      "maxConcurrentRequests": null,
+      "maxWaitMs": null,
+      "state": "Sau khởi động lại",
+      "metadata": {
+        "script": "overload",
+        "measuredAt": "2026-12-15T16:44:02.351Z",
+        "baseUrl": "http://127.0.0.1:8080",
+        "gitCommit": "d1621a073bbe1f4ac868a3e0b3b66b6876bf45ff",
+        "profile": "spike",
+        "model": "open model; one public read request per iteration; 2xx = accepted, 429 = rejected, other = failed",
+        "rate": null,
+        "warmupSeconds": 0,
+        "warmupRate": 300,
+        "durationSeconds": null,
+        "spike": {
+          "baseRate": 200,
+          "spikeRate": 2000,
+          "beforeSeconds": 20,
+          "spikeSeconds": 20,
+          "afterSeconds": 30,
+          "windowSeconds": 10,
+          "recoveryFactor": 2
+        },
+        "maxVUs": 400,
+        "sloReadP95Ms": 500,
+        "resources": "collect separately; not included in k6 metrics"
+      },
+      "result": {
+        "profile": "spike",
+        "windows": [
+          {
+            "window": "before",
+            "targetRate": 200,
+            "seconds": 20,
+            "offeredRate": 199,
+            "goodput": 199,
+            "rejectedRate": 0,
+            "failedRate": 0,
+            "missingRate": 0.0050000000000000044,
+            "acceptedP50Ms": 5.15735,
+            "acceptedP95Ms": 29.435589999999944,
+            "acceptedP99Ms": 63.377814000000015
+          },
+          {
+            "window": "spike",
+            "targetRate": 2000,
+            "seconds": 20,
+            "offeredRate": 1179,
+            "goodput": 1179,
+            "rejectedRate": 0,
+            "failedRate": 0,
+            "missingRate": 0.4105,
+            "acceptedP50Ms": 242.48104999999998,
+            "acceptedP95Ms": 768.8534749999997,
+            "acceptedP99Ms": 1074.787281
+          },
+          {
+            "window": "after-0",
+            "targetRate": 200,
+            "seconds": 10,
+            "offeredRate": 282.8,
+            "goodput": 282.8,
+            "rejectedRate": 0,
+            "failedRate": 0,
+            "missingRate": 0,
+            "acceptedP50Ms": 3.9505,
+            "acceptedP95Ms": 320.274985,
+            "acceptedP99Ms": 514.738585
+          },
+          {
+            "window": "after-10",
+            "targetRate": 200,
+            "seconds": 10,
+            "offeredRate": 200,
+            "goodput": 200,
+            "rejectedRate": 0,
+            "failedRate": 0,
+            "missingRate": 0,
+            "acceptedP50Ms": 2.99465,
+            "acceptedP95Ms": 6.803459999999999,
+            "acceptedP99Ms": 27.52727999999998
+          },
+          {
+            "window": "after-20",
+            "targetRate": 200,
+            "seconds": 10,
+            "offeredRate": 201.9,
+            "goodput": 201.9,
+            "rejectedRate": 0,
+            "failedRate": 0,
+            "missingRate": 0,
+            "acceptedP50Ms": 2.9528,
+            "acceptedP95Ms": 6.65062,
+            "acceptedP99Ms": 20.558347999999906
+          }
+        ],
+        "droppedIterations": 15592,
+        "recoveryLimitMs": 58.87117999999989,
+        "recoverySeconds": 10,
+        "recoveredWithinRun": true
+      }
+    },
+    {
+      "case": "limited-no-cache",
+      "cache": "none",
+      "rateLimitEnabled": true,
+      "maxConcurrentRequests": 32,
+      "maxWaitMs": 50,
+      "state": "Sau khởi động lại",
+      "metadata": {
+        "script": "overload",
+        "measuredAt": "2026-12-15T16:45:35.025Z",
+        "baseUrl": "http://127.0.0.1:8080",
+        "gitCommit": "d1621a073bbe1f4ac868a3e0b3b66b6876bf45ff",
+        "profile": "spike",
+        "model": "open model; one public read request per iteration; 2xx = accepted, 429 = rejected, other = failed",
+        "rate": null,
+        "warmupSeconds": 0,
+        "warmupRate": 300,
+        "durationSeconds": null,
+        "spike": {
+          "baseRate": 200,
+          "spikeRate": 2000,
+          "beforeSeconds": 20,
+          "spikeSeconds": 20,
+          "afterSeconds": 30,
+          "windowSeconds": 10,
+          "recoveryFactor": 2
+        },
+        "maxVUs": 400,
+        "sloReadP95Ms": 500,
+        "resources": "collect separately; not included in k6 metrics"
+      },
+      "result": {
+        "profile": "spike",
+        "windows": [
+          {
+            "window": "before",
+            "targetRate": 200,
+            "seconds": 20,
+            "offeredRate": 198.55,
+            "goodput": 198.55,
+            "rejectedRate": 0,
+            "failedRate": 0,
+            "missingRate": 0.007249999999999979,
+            "acceptedP50Ms": 5.0528,
+            "acceptedP95Ms": 54.332899999999995,
+            "acceptedP99Ms": 144.3674700000004
+          },
+          {
+            "window": "spike",
+            "targetRate": 2000,
+            "seconds": 20,
+            "offeredRate": 1585.55,
+            "goodput": 548.4,
+            "rejectedRate": 0.6541263284033931,
+            "failedRate": 0,
+            "missingRate": 0.207225,
+            "acceptedP50Ms": 167.57055000000003,
+            "acceptedP95Ms": 452.9971699999999,
+            "acceptedP99Ms": 612.5435150000001
+          },
+          {
+            "window": "after-0",
+            "targetRate": 200,
+            "seconds": 10,
+            "offeredRate": 315.4,
+            "goodput": 274,
+            "rejectedRate": 0.13126188966391883,
+            "failedRate": 0,
+            "missingRate": 0,
+            "acceptedP50Ms": 4.43625,
+            "acceptedP95Ms": 107.14298999999997,
+            "acceptedP99Ms": 158.03577900000005
+          },
+          {
+            "window": "after-10",
+            "targetRate": 200,
+            "seconds": 10,
+            "offeredRate": 200,
+            "goodput": 200,
+            "rejectedRate": 0,
+            "failedRate": 0,
+            "missingRate": 0,
+            "acceptedP50Ms": 3.5246500000000003,
+            "acceptedP95Ms": 6.686625,
+            "acceptedP99Ms": 10.697185
+          },
+          {
+            "window": "after-20",
+            "targetRate": 200,
+            "seconds": 10,
+            "offeredRate": 202.8,
+            "goodput": 202.8,
+            "rejectedRate": 0,
+            "failedRate": 0,
+            "missingRate": 0,
+            "acceptedP50Ms": 3.33085,
+            "acceptedP95Ms": 6.342695,
+            "acceptedP99Ms": 12.091270000000003
+          }
+        ],
+        "droppedIterations": 7135,
+        "recoveryLimitMs": 108.66579999999999,
+        "recoverySeconds": 0,
+        "recoveredWithinRun": true
+      }
+    },
+    {
+      "case": "restored-default",
+      "cache": "caffeine",
+      "rateLimitEnabled": true,
+      "maxConcurrentRequests": 32,
+      "maxWaitMs": 50,
+      "state": "Sau khởi động lại",
+      "metadata": {
+        "script": "overload",
+        "measuredAt": "2026-12-15T16:47:07.364Z",
+        "baseUrl": "http://127.0.0.1:8080",
+        "gitCommit": "d1621a073bbe1f4ac868a3e0b3b66b6876bf45ff",
+        "profile": "spike",
+        "model": "open model; one public read request per iteration; 2xx = accepted, 429 = rejected, other = failed",
+        "rate": null,
+        "warmupSeconds": 0,
+        "warmupRate": 300,
+        "durationSeconds": null,
+        "spike": {
+          "baseRate": 200,
+          "spikeRate": 2000,
+          "beforeSeconds": 20,
+          "spikeSeconds": 20,
+          "afterSeconds": 30,
+          "windowSeconds": 10,
+          "recoveryFactor": 2
+        },
+        "maxVUs": 400,
+        "sloReadP95Ms": 500,
+        "resources": "collect separately; not included in k6 metrics"
+      },
+      "result": {
+        "profile": "spike",
+        "windows": [
+          {
+            "window": "before",
+            "targetRate": 200,
+            "seconds": 20,
+            "offeredRate": 198.75,
+            "goodput": 198.75,
+            "rejectedRate": 0,
+            "failedRate": 0,
+            "missingRate": 0.006249999999999978,
+            "acceptedP50Ms": 3.9791,
+            "acceptedP95Ms": 17.559179999999994,
+            "acceptedP99Ms": 68.57501799999964
+          },
+          {
+            "window": "spike",
+            "targetRate": 2000,
+            "seconds": 20,
+            "offeredRate": 1857.3,
+            "goodput": 1857.3,
+            "rejectedRate": 0,
+            "failedRate": 0,
+            "missingRate": 0.07135000000000002,
+            "acceptedP50Ms": 4.7032,
+            "acceptedP95Ms": 164.3422,
+            "acceptedP99Ms": 291.8018500000002
+          },
+          {
+            "window": "after-0",
+            "targetRate": 200,
+            "seconds": 10,
+            "offeredRate": 311.6,
+            "goodput": 311.6,
+            "rejectedRate": 0,
+            "failedRate": 0,
+            "missingRate": 0,
+            "acceptedP50Ms": 2.3709499999999997,
+            "acceptedP95Ms": 6.02515,
+            "acceptedP99Ms": 13.117759999999995
+          },
+          {
+            "window": "after-10",
+            "targetRate": 200,
+            "seconds": 10,
+            "offeredRate": 200,
+            "goodput": 200,
+            "rejectedRate": 0,
+            "failedRate": 0,
+            "missingRate": 0,
+            "acceptedP50Ms": 2.6673999999999998,
+            "acceptedP95Ms": 5.101979999999999,
+            "acceptedP99Ms": 10.649137999999995
+          },
+          {
+            "window": "after-20",
+            "targetRate": 200,
+            "seconds": 10,
+            "offeredRate": 202.3,
+            "goodput": 202.3,
+            "rejectedRate": 0,
+            "failedRate": 0,
+            "missingRate": 0,
+            "acceptedP50Ms": 2.7285,
+            "acceptedP95Ms": 5.295509999999991,
+            "acceptedP99Ms": 12.149828
+          }
+        ],
+        "droppedIterations": 1738,
+        "recoveryLimitMs": 35.11835999999999,
+        "recoverySeconds": 0,
+        "recoveredWithinRun": true
+      }
+    }
+  ]
+}

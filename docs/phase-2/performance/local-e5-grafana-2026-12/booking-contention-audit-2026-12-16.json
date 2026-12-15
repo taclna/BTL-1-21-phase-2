@@ -1,0 +1,195 @@
+{
+  "startedAt": "2026-12-15T17:15:27.186480+00:00",
+  "endedAt": "2026-12-15T17:16:11.725014+00:00",
+  "baseUrl": "http://127.0.0.1:8080",
+  "gitCommit": "70151c8a56554ed685927fc59ec28710c67ab630",
+  "vus": 10,
+  "runCount": 9,
+  "betweenRunPauseSeconds": 5,
+  "warmupSeconds": 0,
+  "fixtureScope": "all",
+  "movieCount": 1,
+  "deletedCount": 0,
+  "configuration": {
+    "cache": "caffeine",
+    "throttlingEnabled": true,
+    "maxConcurrentRequests": 32,
+    "maxWaitMs": 50,
+    "profiles": [
+      "local",
+      "observability"
+    ],
+    "instances": [
+      {
+        "name": "/cinema-phase2-scale-api1-1",
+        "image": "sha256:ffff1284ff585737649e924693cd3a67c4f5c41989cf359fb1952f32e55e4c7c"
+      },
+      {
+        "name": "/cinema-phase2-scale-api2-1",
+        "image": "sha256:ffff1284ff585737649e924693cd3a67c4f5c41989cf359fb1952f32e55e4c7c"
+      }
+    ]
+  },
+  "runs": [
+    {
+      "run_index": 1,
+      "booking_winners": 1,
+      "expected_seat_conflicts": 9,
+      "unexpected_outcomes": 0,
+      "checks_passes": 30,
+      "checks_fails": 0,
+      "measuredAt": "2026-12-15T17:15:27.313Z"
+    },
+    {
+      "run_index": 2,
+      "booking_winners": 1,
+      "expected_seat_conflicts": 9,
+      "unexpected_outcomes": 0,
+      "checks_passes": 30,
+      "checks_fails": 0,
+      "measuredAt": "2026-12-15T17:15:32.823Z"
+    },
+    {
+      "run_index": 3,
+      "booking_winners": 1,
+      "expected_seat_conflicts": 9,
+      "unexpected_outcomes": 0,
+      "checks_passes": 30,
+      "checks_fails": 0,
+      "measuredAt": "2026-12-15T17:15:38.413Z"
+    },
+    {
+      "run_index": 4,
+      "booking_winners": 1,
+      "expected_seat_conflicts": 9,
+      "unexpected_outcomes": 0,
+      "checks_passes": 30,
+      "checks_fails": 0,
+      "measuredAt": "2026-12-15T17:15:43.940Z"
+    },
+    {
+      "run_index": 5,
+      "booking_winners": 1,
+      "expected_seat_conflicts": 9,
+      "unexpected_outcomes": 0,
+      "checks_passes": 30,
+      "checks_fails": 0,
+      "measuredAt": "2026-12-15T17:15:49.430Z"
+    },
+    {
+      "run_index": 6,
+      "booking_winners": 1,
+      "expected_seat_conflicts": 9,
+      "unexpected_outcomes": 0,
+      "checks_passes": 30,
+      "checks_fails": 0,
+      "measuredAt": "2026-12-15T17:15:54.899Z"
+    },
+    {
+      "run_index": 7,
+      "booking_winners": 1,
+      "expected_seat_conflicts": 9,
+      "unexpected_outcomes": 0,
+      "checks_passes": 30,
+      "checks_fails": 0,
+      "measuredAt": "2026-12-15T17:16:00.374Z"
+    },
+    {
+      "run_index": 8,
+      "booking_winners": 1,
+      "expected_seat_conflicts": 9,
+      "unexpected_outcomes": 0,
+      "checks_passes": 30,
+      "checks_fails": 0,
+      "measuredAt": "2026-12-15T17:16:05.861Z"
+    },
+    {
+      "run_index": 9,
+      "booking_winners": 1,
+      "expected_seat_conflicts": 9,
+      "unexpected_outcomes": 0,
+      "checks_passes": 30,
+      "checks_fails": 0,
+      "measuredAt": "2026-12-15T17:16:11.346Z"
+    }
+  ],
+  "countersBefore": {
+    "api1": {
+      "booking_creation_total": 3.0,
+      "booking_seat_conflict_total": 42.0,
+      "cinema_rate_limit_rejected_total": 0.0,
+      "http_server_requests_seconds_count{error=\"none\",exception=\"none\",method=\"POST\",outcome=\"CLIENT_ERROR\",status=\"409\",uri=\"/api/v1/bookings\"}": 42.0,
+      "http_server_requests_seconds_count{error=\"none\",exception=\"none\",method=\"POST\",outcome=\"SUCCESS\",status=\"201\",uri=\"/api/v1/bookings\"}": 3.0
+    },
+    "api2": {
+      "booking_creation_total": 6.0,
+      "booking_seat_conflict_total": 39.0,
+      "cinema_rate_limit_rejected_total": 0.0,
+      "http_server_requests_seconds_count{error=\"none\",exception=\"none\",method=\"POST\",outcome=\"CLIENT_ERROR\",status=\"409\",uri=\"/api/v1/bookings\"}": 39.0,
+      "http_server_requests_seconds_count{error=\"none\",exception=\"none\",method=\"POST\",outcome=\"SUCCESS\",status=\"201\",uri=\"/api/v1/bookings\"}": 6.0
+    }
+  },
+  "countersAfter": {
+    "api1": {
+      "booking_creation_total": 6.0,
+      "booking_seat_conflict_total": 84.0,
+      "cinema_rate_limit_rejected_total": 0.0,
+      "http_server_requests_seconds_count{error=\"none\",exception=\"none\",method=\"POST\",outcome=\"CLIENT_ERROR\",status=\"409\",uri=\"/api/v1/bookings\"}": 84.0,
+      "http_server_requests_seconds_count{error=\"none\",exception=\"none\",method=\"POST\",outcome=\"SUCCESS\",status=\"201\",uri=\"/api/v1/bookings\"}": 6.0
+    },
+    "api2": {
+      "booking_creation_total": 12.0,
+      "booking_seat_conflict_total": 78.0,
+      "cinema_rate_limit_rejected_total": 0.0,
+      "http_server_requests_seconds_count{error=\"none\",exception=\"none\",method=\"POST\",outcome=\"CLIENT_ERROR\",status=\"409\",uri=\"/api/v1/bookings\"}": 78.0,
+      "http_server_requests_seconds_count{error=\"none\",exception=\"none\",method=\"POST\",outcome=\"SUCCESS\",status=\"201\",uri=\"/api/v1/bookings\"}": 12.0
+    }
+  },
+  "database": [
+    {
+      "seatId": "1454adaf-b52c-49e2-856b-3d13353f032f",
+      "activeClaims": 1,
+      "confirmedBookings": 1
+    },
+    {
+      "seatId": "4ce63394-7d63-4394-8d4b-b95fff2b409e",
+      "activeClaims": 1,
+      "confirmedBookings": 1
+    },
+    {
+      "seatId": "5ece6191-6595-4fec-9ec7-21fd502f6bc4",
+      "activeClaims": 1,
+      "confirmedBookings": 1
+    },
+    {
+      "seatId": "6fc1ab9c-acd2-47bf-aa0b-0221b631766f",
+      "activeClaims": 1,
+      "confirmedBookings": 1
+    },
+    {
+      "seatId": "70417939-53f8-4453-9da4-90c4b78d539a",
+      "activeClaims": 1,
+      "confirmedBookings": 1
+    },
+    {
+      "seatId": "b5d346d4-ada5-4fdf-ad48-ddb4fe26d66b",
+      "activeClaims": 1,
+      "confirmedBookings": 1
+    },
+    {
+      "seatId": "b981cf2c-5fc1-41d9-b826-9cfa433ac8ce",
+      "activeClaims": 1,
+      "confirmedBookings": 1
+    },
+    {
+      "seatId": "c2c7e383-50ef-4568-b514-dd225c5a7164",
+      "activeClaims": 1,
+      "confirmedBookings": 1
+    },
+    {
+      "seatId": "dad330ba-e384-4437-a3b2-8d30651cf232",
+      "activeClaims": 1,
+      "confirmedBookings": 1
+    }
+  ]
+}

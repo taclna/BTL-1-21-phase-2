@@ -77,6 +77,7 @@ if ($Observability) {
     $grafanaPort = if ($env:GRAFANA_PORT) { $env:GRAFANA_PORT } else { '3000' }
     $prometheusPort = if ($env:PROMETHEUS_PORT) { $env:PROMETHEUS_PORT } else { '9090' }
     Write-Host "  Grafana: http://127.0.0.1:$grafanaPort/d/cinema-phase2"
+    Write-Host "  S6 dashboard: http://127.0.0.1:$grafanaPort/d/cinema-s6-spike"
     Write-Host "  Prometheus: http://127.0.0.1:$prometheusPort/targets"
 }
 Invoke-ScaleCompose ps

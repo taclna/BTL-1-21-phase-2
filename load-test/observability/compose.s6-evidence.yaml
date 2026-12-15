@@ -1,0 +1,9 @@
+services:
+  api1:
+    environment:
+      SPRING_CACHE_TYPE: none
+      CINEMA_RATE_LIMIT_ENABLED: "false"
+  api2:
+    environment:
+      SPRING_CACHE_TYPE: none
+      CINEMA_RATE_LIMIT_ENABLED: "false"

@@ -184,6 +184,10 @@ So `phase-2-final` với chính nó: lượt **bật** giữ cấu hình của t
 
 **Kết luận: giữ metrics bật.** Không đo được overhead vượt nhiễu ở cả tải thường lẫn gần bão hòa, nên chưa cần giảm số nhãn. Chênh 58% ở phiên 1 là do thứ tự chạy, không phải do metrics. Phép đo cho thấy độ nhạy: với 3 lượt mỗi bên trên máy này, chỉ phát hiện được chênh lệch lớn hơn khoảng 20–30% ở gần bão hòa; overhead nhỏ hơn mức đó không loại trừ được.
 
+**Minh chứng dashboard local S6 (15/12/2026):** tải mục tiêu 200 → 2.000 → 200 req/s qua hai API; lượt minh chứng tắt cache/throttling và giữ Prometheus bật, đạt 1.179,0 req/s trong spike; p95 phía k6 là 29,4 → 768,9 → 6,8 ms, tải thiếu 41,05%, không có `429` hoặc lỗi kỹ thuật. [Dashboard bốn panel, bảng đối chứng cấu hình và số liệu](performance/local-e5-grafana-2026-12/spike.md) cho thấy độ trễ/CPU tăng rồi hồi phục, `5xx` bằng 0%. Kiểm tra lại cho thấy cấu hình và trạng thái khởi động API ảnh hưởng lớn tới p95: bật cache/throttling cho 5,2 ms khi đã ổn định và 164,3 ms sau khởi động lại. Vì vậy số 4,3 ms của lượt trước không dùng so trực tiếp với 664,9 ms của ngày 10/12. Đây là kiểm chứng quan sát, tách khỏi phép so overhead bật/tắt metrics ở trên.
+
+**Minh chứng dashboard local Booking (16/12/2026):** chạy 9 lượt tranh một ghế với 10 VU qua hai API sau nginx, cache/throttling bật; mỗi lượt đạt 1 booking thành công và 9 xung đột `409`. Tổng k6 và hiệu counter cùng khớp 9/81, DB xác nhận mỗi ghế chỉ có một booking đang giữ; không có `429` hoặc lỗi kỹ thuật. [Ảnh ghép hai panel, cấu hình và kết quả đối chiếu](performance/local-e5-grafana-2026-12/README.md).
+
 ## 8. E6: nhiều instance
 
 `phase-2-final` chạy S5 (throttling tắt) qua nginx với 1 và 2 instance, thứ tự 1 → 2 → 2 → 1. Cấu hình 1 instance cũng đi qua nginx để overhead của proxy như nhau. Mỗi tiến trình được ghim CPU bằng `taskset`:

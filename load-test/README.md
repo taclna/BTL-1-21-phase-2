@@ -261,6 +261,7 @@ python load-test/run-matrix.py \
 
 Để chạy thêm Prometheus/Grafana, thêm `-Observability` vào hai script dưới đây.
 Dashboard được provision tự động, không yêu cầu E7.
+Dashboard tổng thể ở `http://127.0.0.1:3000/d/cinema-phase2`; dashboard S6 với bốn panel 2×2 ở `http://127.0.0.1:3000/d/cinema-s6-spike`.
 
 `compose.scale.yaml` dựng PostgreSQL, Redis, hai API instance và nginx. Script PowerShell khởi động API 1 trước, chờ Flyway và readiness hoàn tất, rồi mới khởi động API 2 và nginx:
 
