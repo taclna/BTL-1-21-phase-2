@@ -2,7 +2,7 @@
 
 - Trạng thái: Proposed. Đã có số liệu phương án 1 và 2; phương án 3 chưa đo, nhóm chưa chốt
 - Ngày: 2026-11-15
-- Liên quan: [kế hoạch Pha 2 mục 10](../ke-hoach.md#10-e6-nhiều-replica), [ADR-003](003-cache-doc.md), [ADR-004](004-rate-limiting.md)
+- Liên quan: [kế hoạch Pha 2 mục 10](../ke-hoach.md#10-e6-nhiều-replica), [ADR-003](003-cache-doc.md), [ADR-004](004-throttling.md)
 
 ## Bối cảnh
 
@@ -15,7 +15,7 @@ Môi trường đo là một máy Kaggle 4 vCPU, không có Docker. Thêm instan
 | | Phương án | Ưu | Nhược |
 |---|---|---|---|
 | 1 | Một instance (hiện tại) | Đơn giản nhất | Không chịu lỗi; công suất giới hạn ở một tiến trình |
-| 2 | Hai instance + nginx, cache Caffeine riêng mỗi instance | Tăng công suất, chịu được một instance chết | Dữ liệu cũ giữa các instance đến khi hết TTL; giới hạn tải (ADR-004) tính theo từng instance |
+| 2 | Hai instance + nginx, cache Caffeine riêng mỗi instance | Tăng công suất, chịu được một instance chết | Dữ liệu cũ giữa các instance đến khi hết TTL; throttling (ADR-004) tính theo từng instance |
 | 3 | Hai instance + nginx + Redis dùng chung cho cache | Không có dữ liệu cũ giữa các instance | Thêm Redis phải vận hành; thêm latency khi đọc cache |
 
 Không xét: tách microservice (SPEC 3.3), autoscaling.
@@ -30,7 +30,7 @@ Ràng buộc:
 
 ## Số liệu E6
 
-Đo ngày 9/12/2026 trên Kaggle, `phase-2-final`, S5 với rate limit tắt, qua nginx ở cả hai cấu hình, thứ tự 1 → 2 → 2 → 1 instance, mỗi cấu hình 2 phiên × 3 lượt. Chi tiết ở [kết quả mục 8](../ket-qua.md#8-e6-nhiều-instance).
+Đo ngày 9/12/2026 trên Kaggle, `phase-2-final`, S5 với throttling tắt, qua nginx ở cả hai cấu hình, thứ tự 1 → 2 → 2 → 1 instance, mỗi cấu hình 2 phiên × 3 lượt. Chi tiết ở [kết quả mục 8](../ket-qua.md#8-e6-nhiều-instance).
 
 | Chỉ số | 1 instance | 2 instance |
 |---|---|---|
@@ -47,4 +47,4 @@ Ràng buộc:
 
 - Phương án 2 hoạt động: API stateless, nginx chia đều tải (API 1 nhận 51% request), tính đúng khi đặt ghế giữ nguyên vì dựa vào PostgreSQL.
 - Chưa đo: cửa sổ dữ liệu cũ của Caffeine giữa hai instance (tối đa TTL 60 giây theo thiết kế), phương án 3 với Redis, và chênh lệch p95 giữa phương án 2 và 3. Code hiện chỉ có Caffeine.
-- Rate limit, cache và Hikari đều tính theo từng instance: hai instance cho phép 64 request đồng thời và mở 20 connection tới PostgreSQL.
+- Throttling, cache và Hikari đều tính theo từng instance: hai instance cho phép 64 request đồng thời và mở 20 connection tới PostgreSQL.

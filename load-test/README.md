@@ -125,7 +125,7 @@ Hủy mềm giữ lại dòng đã giải phóng, nên `booking_seats` tăng li�
 
 ## Quá tải (S6, Pha 2)
 
-`overload.js` đo hành vi khi tải đọc vượt điểm bão hòa, dùng cho E3 (`docs/phase-2/ke-hoach.md` mục 7). Tỷ trọng request giống S5. `429` là phản hồi hợp lệ (limiter của E3 dùng nó để từ chối bớt tải), nên script tách ba loại: **accepted** (2xx), **rejected** (429) và **failed** (5xx, timeout, lỗi kết nối).
+`overload.js` đo hành vi khi tải đọc vượt điểm bão hòa, dùng cho E3 (`docs/phase-2/ke-hoach.md` mục 7). Tỷ trọng request giống S5. `429` là phản hồi hợp lệ (throttling của E3 dùng nó để từ chối bớt tải), nên script tách ba loại: **accepted** (2xx), **rejected** (429) và **failed** (5xx, timeout, lỗi kết nối).
 
 Hai chế độ, chọn bằng `PROFILE`:
 

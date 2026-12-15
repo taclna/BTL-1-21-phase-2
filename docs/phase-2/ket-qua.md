@@ -9,14 +9,14 @@
 |---|---|---|
 | E1 tranh ghế | Một suất hot chịu khoảng 150 booking/s thay vì 75 | Chọn **B** (khóa chia sẻ), [ADR-002](adr/002-kiem-soat-tranh-ghe.md) |
 | E2 cache đọc | Tải đọc bền vững 1000 → 1500 req/s; CPU của DB ở 1000 req/s giảm từ 23,4% xuống 4,6% | Giữ, [ADR-003](adr/003-cache-doc.md) |
-| E3 rate limiting | Khi quá tải, p95 của request được nhận giảm 71–80%, đổi lại số request thành công giảm 21–24% | Giữ, chấp nhận đánh đổi, [ADR-004](adr/004-rate-limiting.md) |
+| E3 throttling | Khi quá tải, p95 của request được nhận giảm 71–80%, đổi lại số request thành công giảm 21–24% | Giữ, chấp nhận đánh đổi, [ADR-004](adr/004-throttling.md) |
 | E4 sửa N+1 | Danh sách booking của khách ở 50 VU: p95 170 → 18 ms. Danh sách của Admin vẫn chậm | Giữ; danh sách Admin cần xử lý thêm |
 | E5 metrics | So bật với tắt export metrics trên `phase-2-final`, hai phiên: không đo được overhead vượt nhiễu, cả ở tải thường lẫn gần bão hòa | Giữ metrics bật |
 | E6 nhiều instance | `phase-2-final` qua nginx: throughput tối đa 1 → 2 instance tăng khoảng 1,5 lần (1103 → 1640 req/s); S1 qua 2 instance vẫn đúng một booking thắng | Chạy được nhiều instance; Redis chưa đo, [ADR-005](adr/005-mo-rong-ngang.md) |
 | E7 idempotency | Không khác biệt rõ ở tải thường; khi suất hot đã bão hòa, số booking/s giảm 5,8% | Giữ vì tính đúng, [ADR-006](adr/006-idempotency-booking.md) |
 | **Bản ghép `phase-2-final`** | Tải đọc bền vững **750 → 1500 req/s**; khi quá tải liên tục, số request thành công tăng **60–78%** và p95 giảm 86–89%; suất hot ở 200 booking/s: 134 → 200 booking/s | Đã merge vào `main` |
 
-Không lượt đo nào có deadlock, bán trùng ghế hay lỗi kỹ thuật. Có ba ngoại lệ về check của k6, đều đã giải thích: một check ngoài cửa sổ đo của E5 ([mục 7](#7-e5-overhead-của-metrics)); S1 ở 50 VU khi **bật** rate limit nhận một số `429` thay vì `409` ([mục 10](#10-bản-ghép-phase-2-final)); danh sách Admin ở 50 VU vượt ngưỡng p95 500 ms.
+Không lượt đo nào có deadlock, bán trùng ghế hay lỗi kỹ thuật. Có ba ngoại lệ về check của k6, đều đã giải thích: một check ngoài cửa sổ đo của E5 ([mục 7](#7-e5-overhead-của-metrics)); S1 ở 50 VU khi **bật** throttling nhận một số `429` thay vì `409` ([mục 10](#10-bản-ghép-phase-2-final)); danh sách Admin ở 50 VU vượt ngưỡng p95 500 ms.
 
 Chưa đo: phương án Redis của E6 và một số phần nhỏ khác, xem [mục 11](#11-giới-hạn-và-phần-chưa-đo).
 
@@ -32,12 +32,12 @@ Mọi số liệu chạy bằng `load-test/run-matrix.py` qua [notebook Kaggle](
 | E2 | `phase-2-cache` (`3659720`) | S3: 50 VU; S5: 500–2500 req/s | AMD EPYC 7B12 | `446c711` |
 | E3 | `phase-2-ratelimit` (`964581f`) | S6: 1500/2000 req/s; spike 500→2000→500 req/s | Intel Xeon 2,2 GHz | `c086baa` |
 | E4 | `phase-2-query` (`1dc8fa8`) | `bookings-read`, `admin-bookings-read`: 10/25/50 VU | Intel Xeon 2,2 GHz | `3759f88` |
-| E5 | Không so baseline: `phase-2-final` (`93c2e67`) bật và tắt export metrics | S3: 50 VU; S5: 500–2500 req/s, tắt limiter | Intel Xeon 2,2 GHz | `93c2e67` |
-| E5 phiên 2 | Không so baseline: `phase-2-final` bật/tắt export metrics | S5: 500–2500 req/s, tắt limiter, thứ tự bật → tắt → tắt → bật | Intel Xeon 2,2 GHz | `93c2e67` |
-| E6 | Không so baseline: `phase-2-final` với 1 và 2 instance qua nginx | S5: 250–2000 req/s, tắt limiter, thứ tự 1 → 2 → 2 → 1; S1 qua 2 instance: 10/25/50 VU | Intel Xeon 2,2 GHz | `d341e86` (nhánh `docs/phase-2-results`) |
+| E5 | Không so baseline: `phase-2-final` (`93c2e67`) bật và tắt export metrics | S3: 50 VU; S5: 500–2500 req/s, tắt throttling | Intel Xeon 2,2 GHz | `93c2e67` |
+| E5 phiên 2 | Không so baseline: `phase-2-final` bật/tắt export metrics | S5: 500–2500 req/s, tắt throttling, thứ tự bật → tắt → tắt → bật | Intel Xeon 2,2 GHz | `93c2e67` |
+| E6 | Không so baseline: `phase-2-final` với 1 và 2 instance qua nginx | S5: 250–2000 req/s, tắt throttling, thứ tự 1 → 2 → 2 → 1; S1 qua 2 instance: 10/25/50 VU | Intel Xeon 2,2 GHz | `d341e86` (nhánh `docs/phase-2-results`) |
 | E7 | `phase-2-idempotency` (`87960fe`) | S2: 25/50/75/100 booking/s; S3: 50 VU | Intel Xeon 2,2 GHz | `9986565` |
 | Final | `phase-2-final` (`93c2e67`) | S3: 10/25/50 VU; S5: 500–2500 req/s; S6: 1500/2000 req/s và spike | Intel Xeon 2,2 GHz | `93c2e67` |
-| Final bổ sung | `phase-2-final` (`93c2e67`) | S1: 10/25/50 VU (tắt và bật limiter); S2: 25–200 booking/s; S4: 25/50 VU; danh sách booking: 10/25/50 VU; tắt limiter trừ một lượt S1 | AMD EPYC 7B12 | `93c2e67` |
+| Final bổ sung | `phase-2-final` (`93c2e67`) | S1: 10/25/50 VU (tắt và bật throttling); S2: 25–200 booking/s; S4: 25/50 VU; danh sách booking: 10/25/50 VU; tắt throttling trừ một lượt S1 | AMD EPYC 7B12 | `93c2e67` |
 
 S5, S6, E6 và hai kịch bản của E4 dùng dataset `large`: 600 suất, 45.372 booking, khoảng 201.000 dòng `booking_seats` (30% đã hủy).
 
@@ -115,9 +115,9 @@ S5, seed `large`. Ba cặp cột đều theo thứ tự baseline → cache.
 
 Cache cũng có mặt trái: dữ liệu có thể cũ khi chạy nhiều instance, tối đa bằng TTL 60 giây. Phần này thuộc E6, chưa đo.
 
-## 5. E3: rate limiting
+## 5. E3: throttling
 
-Giới hạn 32 request đồng thời, chờ tối đa 50 ms rồi trả 429. S6 trên seed `large`.
+Throttling theo số request đang xử lý: tối đa 32 request đồng thời, chờ tối đa 50 ms rồi trả 429 ([ADR-004](adr/004-throttling.md)). S6 trên seed `large`.
 
 | Tải | Bản | Request thành công/s | p95 request được nhận (ms) | Bị từ chối (429) |
 |---|---|---|---|---|
@@ -135,7 +135,7 @@ Giới hạn 32 request đồng thời, chờ tối đa 50 ms rồi trả 429. S
 
 **Đối chiếu giả thuyết:** đúng về p95, **sai về số request thành công**. Baseline không sụt số request thành công khi quá tải, chỉ chậm đi nhiều và vẫn không có lỗi 5xx hay timeout.
 
-**Kết luận: giữ, chấp nhận đánh đổi.** Limiter đổi một phần request lấy thời gian phản hồi ổn định. Khi ghép với cache, tỷ lệ bị từ chối giảm nhiều (mục 8).
+**Kết luận: giữ, chấp nhận đánh đổi.** Throttling đổi một phần request lấy thời gian phản hồi ổn định. Khi ghép với cache, tỷ lệ bị từ chối giảm nhiều (mục 8).
 
 ## 6. E4: sửa N+1 của danh sách booking
 
@@ -168,7 +168,7 @@ So `phase-2-final` với chính nó: lượt **bật** giữ cấu hình của t
 | GET p95 (ms) | 4,74 (4,57–7,02) | 4,69 (4,66–6,53) | Không khác biệt rõ |
 | POST p95 (ms) | 15,6 (15,1–25,4) | 15,2 (15,0–23,5) | Không khác biệt rõ |
 
-**S5, rate limit tắt** (p95 GET tính bằng ms; số sau dấu `·` là số lượt bền vững trên 3). Phiên 1 chạy tắt → bật. Phiên 2 chạy bật → tắt → tắt → bật để lệch theo thời gian chia đều cho hai bên.
+**S5, throttling tắt** (p95 GET tính bằng ms; số sau dấu `·` là số lượt bền vững trên 3). Phiên 1 chạy tắt → bật. Phiên 2 chạy bật → tắt → tắt → bật để lệch theo thời gian chia đều cho hai bên.
 
 | Bậc (req/s) | Phiên 1: tắt | Phiên 1: bật | Phiên 2: bật (1) | Phiên 2: tắt (2) | Phiên 2: tắt (3) | Phiên 2: bật (4) |
 |---|---|---|---|---|---|---|
@@ -186,7 +186,7 @@ So `phase-2-final` với chính nó: lượt **bật** giữ cấu hình của t
 
 ## 8. E6: nhiều instance
 
-`phase-2-final` chạy S5 (rate limit tắt) qua nginx với 1 và 2 instance, thứ tự 1 → 2 → 2 → 1. Cấu hình 1 instance cũng đi qua nginx để overhead của proxy như nhau. Mỗi tiến trình được ghim CPU bằng `taskset`:
+`phase-2-final` chạy S5 (throttling tắt) qua nginx với 1 và 2 instance, thứ tự 1 → 2 → 2 → 1. Cấu hình 1 instance cũng đi qua nginx để overhead của proxy như nhau. Mỗi tiến trình được ghim CPU bằng `taskset`:
 
 | CPU logic | 1 instance | 2 instance |
 |---|---|---|
@@ -214,9 +214,9 @@ So `phase-2-final` với chính nó: lượt **bật** giữ cấu hình của t
 - Ở 1000 req/s, lượt bền vững của 2 instance thấp (1/3, 2/3) dù p95 chỉ 29–39 ms: lượt không đạt vì thiếu hơn 1% số request cần gửi, không phải vì p95.
 - Hai lượt cùng cấu hình lệch nhau nhiều (ví dụ p95 ở 1000 req/s của 1 instance là 42 và 291 ms). Lượt chạy sau đều chậm hơn, giống E5.
 
-**S1 qua nginx với 2 instance** (10/25/50 VU, mỗi mức 3 lượt, rate limit tắt): mọi lượt có đúng một booking thắng, các request còn lại nhận `409`, 0 deadlock, 0 lỗi kỹ thuật. Log của cả hai instance có dòng `duplicate key ... uq_active_showtime_seat` (124 và 122 dòng); đây là đường bình thường của phương án B, bản một instance cũng có (246 dòng ở `final-extra`), và được trả về `409`.
+**S1 qua nginx với 2 instance** (10/25/50 VU, mỗi mức 3 lượt, throttling tắt): mọi lượt có đúng một booking thắng, các request còn lại nhận `409`, 0 deadlock, 0 lỗi kỹ thuật. Log của cả hai instance có dòng `duplicate key ... uq_active_showtime_seat` (124 và 122 dòng); đây là đường bình thường của phương án B, bản một instance cũng có (246 dòng ở `final-extra`), và được trả về `409`.
 
-**Kết luận:** kiến trúc chạy được nhiều instance sau load balancer mà không mất tính đúng, và throughput có tăng khi thêm instance. Hệ số 1,5 lần chỉ đúng cho máy 2 core vật lý này. Chưa đo: phương án Redis dùng chung, cửa sổ dữ liệu cũ của Caffeine giữa hai instance, và giới hạn tải tính theo từng instance (32 mỗi instance). Xem [ADR-005](adr/005-mo-rong-ngang.md).
+**Kết luận:** kiến trúc chạy được nhiều instance sau load balancer mà không mất tính đúng, và throughput có tăng khi thêm instance. Hệ số 1,5 lần chỉ đúng cho máy 2 core vật lý này. Chưa đo: phương án Redis dùng chung, cửa sổ dữ liệu cũ của Caffeine giữa hai instance, và throttling tính theo từng instance (32 mỗi instance). Xem [ADR-005](adr/005-mo-rong-ngang.md).
 
 ## 9. E7: idempotency
 
@@ -236,7 +236,7 @@ So `phase-2-final` với chính nó: lượt **bật** giữ cấu hình của t
 
 ## 10. Bản ghép `phase-2-final`
 
-Gồm E1-B, E2, E3, E4 và E7. Phiên chính có 42 lượt, đều hoàn tất và đạt kiểm tra tính đúng. Rate limit **bật** ở S3 và S6, **tắt** ở S5 (`CINEMA_RATELIMIT_ENABLED=false`) vì script S5 tính 429 là status sai.
+Gồm E1-B, E2, E3, E4 và E7. Phiên chính có 42 lượt, đều hoàn tất và đạt kiểm tra tính đúng. Throttling **bật** ở S3 và S6, **tắt** ở S5 (`CINEMA_RATELIMIT_ENABLED=false`) vì script S5 tính 429 là status sai.
 
 ### S3: tải hỗn hợp
 
@@ -248,7 +248,7 @@ Gồm E1-B, E2, E3, E4 và E7. Phiên chính có 42 lượt, đều hoàn tất 
 
 Throughput chỉ tăng 2–3% vì mỗi VU nghỉ 100 ms giữa các request. Cải thiện chính là độ trễ.
 
-### S5: tải đọc tăng dần, rate limit tắt
+### S5: tải đọc tăng dần, throttling tắt
 
 | Bậc (req/s) | Đạt được (req/s) | p95 (ms) | CPU của DB | Số lượt bền vững |
 |---|---|---|---|---|
@@ -262,9 +262,9 @@ Throughput chỉ tăng 2–3% vì mỗi VU nghỉ 100 ms giữa các request. C�
 
 ![S5 của bản ghép theo từng bậc tải](performance/official-2026-12/final-s5-stages.png)
 
-Tải đọc bền vững tăng gấp đôi, **750 → 1500 req/s**, giống nhau ở cả 3 lượt. Từ 2000 req/s, cả máy dùng khoảng 94% CPU, riêng k6 khoảng 43%, nên chưa kết luận được trần của API. Vì rate limit tắt, 1500 req/s không phải công suất của cấu hình mặc định.
+Tải đọc bền vững tăng gấp đôi, **750 → 1500 req/s**, giống nhau ở cả 3 lượt. Từ 2000 req/s, cả máy dùng khoảng 94% CPU, riêng k6 khoảng 43%, nên chưa kết luận được trần của API. Vì throttling tắt, 1500 req/s không phải công suất của cấu hình mặc định.
 
-### S6: quá tải, rate limit bật
+### S6: quá tải, throttling bật
 
 | Tải | Bản | Tải thực nhận (req/s) | Request thành công/s | p95 request được nhận (ms) | Bị từ chối (429) |
 |---|---|---|---|---|---|
@@ -277,12 +277,12 @@ Tải đọc bền vững tăng gấp đôi, **750 → 1500 req/s**, giống nha
 
 ![S6: số request thành công mỗi giây](performance/official-2026-12/final-s6-goodput.png)
 
-- **Số request thành công tăng 60%, 78% và 52%** ở ba dạng tải, trong khi E3 đo riêng làm giảm 21–24%. Giải thích hợp lý nhất là cache rút ngắn thời gian giữ lượt xử lý của limiter, nhưng chưa có phép đo E2 + E3 riêng để xác nhận.
+- **Số request thành công tăng 60%, 78% và 52%** ở ba dạng tải, trong khi E3 đo riêng làm giảm 21–24%. Giải thích hợp lý nhất là cache rút ngắn thời gian giữ lượt xử lý (permit) của throttling, nhưng chưa có phép đo E2 + E3 riêng để xác nhận.
 - **Hồi phục sau spike** không khác biệt rõ: 100 giây (10–120) → 90 giây (10–90). Baseline hồi phục ở 2/3 lượt, bản ghép 3/3.
 
 ### Đo bổ sung: S1, S2, S4 và danh sách booking
 
-Một phiên riêng (`final-extra`, máy AMD EPYC 7B12) so baseline với bản ghép trên các kịch bản của E1 và E4. Các script này tính `429` là status sai, nên rate limit **tắt**, trừ một lượt S1 có bật.
+Một phiên riêng (`final-extra`, máy AMD EPYC 7B12) so baseline với bản ghép trên các kịch bản của E1 và E4. Các script này tính `429` là status sai, nên throttling **tắt**, trừ một lượt S1 có bật.
 
 **S2, đặt vé trên một suất hot:**
 
@@ -309,9 +309,9 @@ Baseline bão hòa ở khoảng 130 booking/s, thiếu 12% và 33% tải ở 150
 | Danh sách của Admin | 10 / 25 VU | GET p95 (ms) | 45,2 / 244 → 40,0 / 183 | Tốt hơn |
 | | 50 VU | GET p95 (ms) | 491 → 718 | **Kém hơn**; vượt ngưỡng 500 ms ở cả 3 lượt |
 
-Mọi lượt S1 khi tắt limiter có đúng một booking thắng, các request còn lại nhận `409`. Danh sách Admin giống E4: bản ghép chịu nhiều request/s hơn (94 → 111 req/s ở 50 VU) nhưng p95 tăng, nên vẫn cần index cho thứ tự sắp xếp.
+Mọi lượt S1 khi tắt throttling có đúng một booking thắng, các request còn lại nhận `409`. Danh sách Admin giống E4: bản ghép chịu nhiều request/s hơn (94 → 111 req/s ở 50 VU) nhưng p95 tăng, nên vẫn cần index cho thứ tự sắp xếp.
 
-**S1 khi bật rate limit:** ở 10 và 25 VU không có gì khác. Ở 50 VU, 2/3 lượt có request nhận `429` thay vì `409`: lượt 1 có 1 `201`, 45 `409` và 4 `429`; lượt 2 có 1 `201`, 48 `409` và 1 `429`. Vẫn đúng một booking thắng, không bán trùng ghế. Đây là hành vi đã chọn ở ADR-004 (32 request đồng thời, chờ tối đa 50 ms): khi 50 người bấm cùng lúc, một số người nhận "thử lại sau" thay vì "ghế đã có người đặt". Client cần xử lý `429` như một lỗi tạm thời.
+**S1 khi bật throttling:** ở 10 và 25 VU không có gì khác. Ở 50 VU, 2/3 lượt có request nhận `429` thay vì `409`: lượt 1 có 1 `201`, 45 `409` và 4 `429`; lượt 2 có 1 `201`, 48 `409` và 1 `429`. Vẫn đúng một booking thắng, không bán trùng ghế. Đây là hành vi đã chọn ở ADR-004 (32 request đồng thời, chờ tối đa 50 ms): khi 50 người bấm cùng lúc, một số người nhận "thử lại sau" thay vì "ghế đã có người đặt". Client cần xử lý `429` như một lỗi tạm thời.
 
 ## 11. Giới hạn và phần chưa đo
 
@@ -335,7 +335,7 @@ Trong [performance/official-2026-12/](performance/official-2026-12/), `<tên>` l
 | File | Nội dung |
 |---|---|
 | `<tên>-runs.csv` | Số liệu từng lượt |
-| `<tên>-comparison.csv` | So với baseline cùng phiên, kèm kết luận tự động của `summarize.py`. E5 và E6 không có file này vì không so với baseline. Cột `metrics_export` (E5), `instances` (E6) và `rate_limit` (`final-extra`) ghi cấu hình của từng lượt |
+| `<tên>-comparison.csv` | So với baseline cùng phiên, kèm kết luận tự động của `summarize.py`. E5 và E6 không có file này vì không so với baseline. Cột `metrics_export` (E5), `instances` (E6) và `rate_limit` (`final-extra`, trạng thái throttling) ghi cấu hình của từng lượt |
 | `e2-stages.csv`, `e5-stages.csv`, `e5-s5-stages.csv`, `e6-stages.csv`, `final-stages.csv` | Từng bậc tải của S5 |
 | `e3-windows.csv`, `final-windows.csv` | Từng cửa sổ thời gian của S6 |
 | [`evidence.json`](performance/official-2026-12/evidence.json) | Môi trường, commit của từng phiên, topology CPU của E6 và SHA-256 của file ZIP gốc |

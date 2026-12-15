@@ -841,7 +841,7 @@ def overload_section(summary):
     if not entries:
         return []
     lines = ["", "## S6 quá tải (E3)", "",
-             "Request được nhận là 2xx; 429 là từ chối hợp lệ của limiter; lỗi là 5xx, timeout và status khác. Lượt "
+             "Request được nhận là 2xx; 429 là từ chối hợp lệ của throttling; lỗi là 5xx, timeout và status khác. Lượt "
              "spike lấy số liệu của cửa sổ spike. Lượt không hồi phục được ghi thời gian hồi phục bằng cả giai đoạn sau "
              "spike, tức là cận dưới. Chi tiết từng cửa sổ ở `windows.csv`.", "",
              "| Phiên | Phiên bản | Tải | Lượt | Gửi (req/s) | Goodput (2xx/s) | 429 | Lỗi | p95 request được nhận (ms) "

@@ -25,7 +25,7 @@ Nguyên tắc giữ theo [SPEC mục 17](../phase-1/SPEC.md): mỗi lần chỉ 
 | E5 | Observability | Observability | Tắt / bật metrics Prometheus | — | Bắt buộc |
 | E7 | Idempotency `POST /bookings` | Reliability, consistency | Không có / có idempotency key | [006](adr/006-idempotency-booking.md) | Bắt buộc (phần tính đúng); phần đo overhead cắt được |
 | E2 | Cache đọc | Performance, scalability | Không cache / Caffeine | [003](adr/003-cache-doc.md) | Nên có |
-| E3 | Rate limiting / backpressure | Availability | Không giới hạn / giới hạn số request đồng thời | [004](adr/004-rate-limiting.md) | Nên có |
+| E3 | Throttling khi quá tải | Availability | Không giới hạn / giới hạn số request đồng thời | [004](adr/004-throttling.md) | Nên có |
 | E6 | Nhiều replica | Scalability, availability | 1 / 2 instance qua nginx; cache Caffeine riêng / Redis chung | [005](adr/005-mo-rong-ngang.md) | Có thể bỏ |
 
 Cột "Ưu tiên" là thứ tự cắt khi bị trễ, xem [work_plan.md mục 6](work_plan.md#6-ưu-tiên-và-điểm-cắt).
@@ -96,13 +96,15 @@ E2 chỉ được đo sau khi đã có baseline và kết quả E4. Query phải
 
 **Đo:** S5 với A và với `phase-2-cache` trong cùng phiên; S3 ở 50 VU để xem có thay đổi ở mức tải thường không.
 
-## 7. E3: rate limiting / backpressure
+## 7. E3: throttling
 
 **Vấn đề cần đo trước:** hành vi của A khi tải vượt điểm bão hòa (S6, tuần 2). Kỳ vọng là latency của mọi request tăng vọt và có timeout, tức hệ thống "chậm cho tất cả".
 
-**Cách làm (xem [ADR-004](adr/004-rate-limiting.md)):** một filter trong `config` giới hạn số request đang xử lý (semaphore). Khi vượt giới hạn, request chờ tối đa một khoảng ngắn rồi nhận `429 TOO_MANY_REQUESTS` dạng error envelope kèm `Retry-After`. Health check và actuator được miễn. Giới hạn ban đầu chọn từ điểm bão hòa đo ở tuần 2, rồi tinh chỉnh trong tuần 3. Giới hạn theo user cho `POST /auth/login` và `POST /bookings` là phần mở rộng, làm nếu còn thời gian.
+Trước 13/12/2026 mục này có tên "rate limiting / backpressure"; cơ chế bên dưới là throttling (server tự từ chối bớt request khi quá tải), xem lý do ở ADR-004.
 
-**Giả thuyết:** khi quá tải, có limiter thì số request thành công mỗi giây (goodput) giữ gần mức bão hòa và p95 của request được nhận dưới ngưỡng. Không có limiter thì goodput giảm và p95 tăng vọt. Sau spike, hệ thống có limiter hồi phục nhanh hơn.
+**Cách làm (xem [ADR-004](adr/004-throttling.md)):** một filter trong `config` giới hạn số request đang xử lý (semaphore). Khi vượt giới hạn, request chờ tối đa một khoảng ngắn rồi nhận `429 TOO_MANY_REQUESTS` dạng error envelope kèm `Retry-After`. Health check và actuator được miễn. Giới hạn ban đầu chọn từ điểm bão hòa đo ở tuần 2, rồi tinh chỉnh trong tuần 3. Throttling theo số request mỗi giây cho từng user ở `POST /auth/login` và `POST /bookings` là phần mở rộng, làm nếu còn thời gian.
+
+**Giả thuyết:** khi quá tải, có throttling thì số request thành công mỗi giây (goodput) giữ gần mức bão hòa và p95 của request được nhận dưới ngưỡng. Không có throttling thì goodput giảm và p95 tăng vọt. Sau spike, hệ thống có throttling hồi phục nhanh hơn.
 
 **Chỉ số:** goodput (2xx/giây), p95 của request được nhận, tỷ lệ 429, tỷ lệ 5xx và timeout, thời gian hồi phục sau spike.
 
@@ -137,7 +139,7 @@ Sửa bằng fetch theo lô (`findAllByBookingIdIn`) và index thiếu nếu `EX
 
 **Cách làm:**
 - Thêm `micrometer-registry-prometheus`; mở `/actuator/prometheus` ở profile `local`, `test` và profile đo. Không mở công khai ở `prod`.
-- Metric cần có: `http.server.requests` theo route template và status, `hikaricp.connections.*`, JVM, hit ratio của cache (E2), counter `booking.created` và `booking.seat_conflict`, số request bị limiter từ chối (E3).
+- Metric cần có: `http.server.requests` theo route template và status, `hikaricp.connections.*`, JVM, hit ratio của cache (E2), counter `booking.created` và `booking.seat_conflict`, số request bị throttling từ chối (E3).
 - Kaggle: script lấy mẫu `/actuator/prometheus` mỗi 5 giây ghi ra file, đi kèm evidence.
 - Local: `compose.observability.yaml` gồm Prometheus và Grafana, kèm một dashboard để demo.
 - Tracing nằm ngoài phạm vi.
