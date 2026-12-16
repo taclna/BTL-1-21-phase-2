@@ -1,0 +1,20 @@
+# Live load-demo overlay, used by load-test/local/demo-load.ps1 on top of
+# compose.scale.yaml and compose.observability.yaml.
+# A CPU limit and a lower throttling limit per API make a laptop reach overload at a rate k6
+# can generate. This is for showing behaviour only; official numbers come from the Kaggle runs.
+x-demo-api: &demo-api
+  cpus: ${DEMO_API_CPUS:-1.0}
+  environment:
+    CINEMA_RATELIMIT_ENABLED: ${DEMO_THROTTLING:-true}
+    CINEMA_RATELIMIT_MAXCONCURRENTREQUESTS: ${DEMO_MAX_CONCURRENT:-8}
+
+services:
+  api1: *demo-api
+  api2: *demo-api
+
+  # demo-ui.html links to the dashboard; viewing it needs no login. The port is bound to 127.0.0.1 in compose.observability.yaml.
+  grafana:
+    environment:
+      GF_SECURITY_ALLOW_EMBEDDING: "true"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer

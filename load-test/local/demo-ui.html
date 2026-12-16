@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo kiểm tải rạp phim</title>
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('demo-theme') || 'light'; } catch { /* keep light */ }</script>
+<style>
+@font-face { font-family:"Be Vietnam Pro"; font-weight:400; font-display:swap; src:url(/fonts/be-vietnam-pro-400-vietnamese.woff2) format("woff2"); unicode-range:U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+@font-face { font-family:"Be Vietnam Pro"; font-weight:400; font-display:swap; src:url(/fonts/be-vietnam-pro-400-latin.woff2) format("woff2"); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family:"Be Vietnam Pro"; font-weight:600; font-display:swap; src:url(/fonts/be-vietnam-pro-600-vietnamese.woff2) format("woff2"); unicode-range:U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+@font-face { font-family:"Be Vietnam Pro"; font-weight:600; font-display:swap; src:url(/fonts/be-vietnam-pro-600-latin.woff2) format("woff2"); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family:"Be Vietnam Pro"; font-weight:700; font-display:swap; src:url(/fonts/be-vietnam-pro-700-vietnamese.woff2) format("woff2"); unicode-range:U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+@font-face { font-family:"Be Vietnam Pro"; font-weight:700; font-display:swap; src:url(/fonts/be-vietnam-pro-700-latin.woff2) format("woff2"); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* Blue is a request that was served, amber one that was refused, red one that failed. Nothing else is coloured. */
+:root { color-scheme:light; --bg:#fff; --ink:#15171a; --soft:#5a6069; --line:#d8dbe0; --fill:#f1f2f4;
+  --served:#1f5fd6; --served2:#12968a; --refused:#d97a00; --failed:#c8322b; }
+:root[data-theme=dark] { color-scheme:dark; --bg:#161719; --ink:#f2f3f4; --soft:#a4a9b1; --line:#3a3d42; --fill:#232528;
+  --served:#4f8df5; --served2:#199e8f; --refused:#c98500; --failed:#e5484d; }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+html { font-size:clamp(14px, .36vw + 9.6px, 17px); }
+body { margin:0 auto; max-width:104rem; min-height:100dvh; padding:0 2.5rem; display:flex; flex-direction:column; background:var(--bg); color:var(--ink);
+  font:1rem/1.5 "Be Vietnam Pro","Segoe UI",system-ui,sans-serif; font-variant-numeric:tabular-nums; }
+button, select { font:inherit; color:inherit; min-height:44px; cursor:pointer; }
+button:disabled { cursor:not-allowed; }
+:focus-visible { outline:3px solid var(--served); outline-offset:2px; border-radius:4px; }
+
+header { display:flex; align-items:stretch; justify-content:space-between; gap:0 2rem; flex-wrap:wrap; border-bottom:1px solid var(--line); }
+header p { margin:0; padding:1rem 0; font-weight:700; }
+nav { display:flex; gap:1.75rem; overflow-x:auto; }
+nav button { border:0; border-bottom:3px solid transparent; background:none; padding:1rem 0; color:var(--soft); white-space:nowrap; transition:color .15s; }
+nav button:hover { color:var(--ink); }
+nav button:focus-visible { outline-offset:-3px; }
+nav [aria-current] { color:var(--ink); font-weight:600; border-bottom-color:var(--ink); }
+nav [data-state=failed] { color:var(--failed); }
+
+main { flex:1; display:flex; flex-direction:column; min-width:0; }
+.head { display:flex; justify-content:space-between; align-items:flex-start; gap:1rem 3rem; padding:1.5rem 0 1rem; min-height:6.5rem; }
+h1 { margin:0; font-size:1.625rem; line-height:1.25; font-weight:600; letter-spacing:-.01em; text-wrap:balance; }
+.bad h1 { color:var(--failed); }
+.lead { margin:.25rem 0 0; color:var(--soft); max-width:72ch; }
+.controls { flex:none; display:grid; justify-items:end; gap:.5rem; }
+.controls > div { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; }
+.controls button, dialog button { border:1px solid var(--line); border-radius:6px; background:var(--bg); padding:.625rem 1.25rem; font-weight:600; white-space:nowrap; }
+.controls button:hover:not(:disabled), dialog button:hover { border-color:var(--ink); }
+.controls .primary, dialog .primary { background:var(--ink); border-color:var(--ink); color:var(--bg); padding:.625rem 1.5rem; }
+.controls .primary:hover:not(:disabled), dialog .primary:hover { background:color-mix(in srgb, var(--ink) 85%, var(--bg)); }
+.controls .primary:disabled { background:var(--fill); border-color:var(--fill); color:var(--soft); }
+select { border:1px solid var(--line); border-radius:6px; background:var(--bg); padding:.625rem .75rem; }
+#why { margin:0; color:var(--soft); font-size:.9375rem; max-width:24rem; text-align:right; }
+#why:empty { display:none; }
+
+#viz { flex:1; display:flex; flex-direction:column; min-width:0; }
+.wide { overflow-x:auto; overflow-y:hidden; }
+.middle { margin:auto 0; }
+svg { display:block; width:100%; }
+svg text { fill:var(--ink); font-family:inherit; }
+
+.fan { min-width:640px; margin:auto; max-height:62vh; }
+.fan .way { fill:none; stroke:var(--line); stroke-width:1.5; }
+.running .fan .way { stroke:var(--soft); stroke-dasharray:5 7; animation:go .5s linear infinite; }
+@keyframes go { to { stroke-dashoffset:-12; } }
+.fan .person { fill:var(--soft); }
+.fan .person.lost { fill:var(--refused); }
+.fan .person.won { fill:var(--served); }
+.fan .way.won { stroke:var(--served); stroke-width:4; stroke-dasharray:1; animation:draw .6s ease-out; }
+@keyframes draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+.fan .seat { fill:var(--bg); stroke:var(--line); stroke-width:2; }
+.fan .seat.used { fill:var(--fill); }
+.fan .seat.target { stroke:var(--ink); stroke-width:3; }
+.fan .seat.sold { fill:var(--served); stroke:var(--bg); stroke-width:2; }
+.fan text { font-size:14px; text-anchor:middle; fill:var(--soft); }
+.fan text.strong { fill:var(--ink); font-weight:700; }
+
+.map { min-width:560px; margin:auto; max-width:62rem; }
+.map rect { fill:var(--bg); stroke:var(--line); stroke-width:1.5; }
+.map path { fill:none; stroke:var(--line); }
+.map text { font-size:16px; font-weight:600; text-anchor:middle; }
+.map text.note { font-size:14px; font-weight:400; fill:var(--soft); }
+.map .up rect, .map path.up { stroke:var(--ink); }
+.map .down rect { stroke:var(--failed); stroke-width:2.5; stroke-dasharray:7 5; }
+.map path.down { stroke:none; }
+.map .down text.note { fill:var(--failed); font-weight:600; }
+.small .map { margin:0 auto; max-width:52rem; }
+.small .map text { font-size:19px; }
+.small .map text.note { font-size:17px; }
+.tasks { display:flex; flex-wrap:wrap; justify-content:center; gap:.5rem 3rem; list-style:none; margin:0; padding:0 0 2rem; color:var(--soft); }
+.tasks .now { color:var(--ink); font-weight:600; }
+.tasks .done { color:var(--ink); }
+
+.legend { display:flex; flex-wrap:wrap; gap:.25rem 1.75rem; margin:0 0 .5rem; padding:0; list-style:none; font-size:.9375rem; }
+.small + .legend { margin-top:1rem; }
+.legend i { display:inline-block; width:14px; height:14px; border-radius:3px; margin-right:.5rem; vertical-align:-2px; background:var(--c); }
+.legend .dash { height:0; border-radius:0; background:none; border-top:2px dashed var(--soft); width:22px; vertical-align:4px; }
+.plot { flex:1; position:relative; min-height:190px; }
+.plot svg { position:absolute; inset:0; height:100%; }
+.plot text { font-size:.875rem; fill:var(--soft); }
+.plot text.mark { fill:var(--ink); font-weight:600; }
+.plot text.tick, .plot text.mark { paint-order:stroke; stroke:var(--bg); stroke-width:4px; }
+.plot .grid { stroke:var(--line); stroke-width:1; }
+.plot .layer { stroke:var(--bg); stroke-width:2; }
+.plot .goal { fill:none; stroke:var(--soft); stroke-width:2; stroke-dasharray:6 5; }
+.plot .now { stroke:var(--ink); stroke-width:2; }
+#tip { position:absolute; top:8px; pointer-events:none; background:var(--ink); color:var(--bg); border-radius:4px; padding:.5rem .75rem; font-size:.875rem; white-space:nowrap; }
+#tip b { display:block; }
+
+.phases { display:grid; grid-template-columns:3fr 4fr 3fr; }
+.phases > div { padding:.75rem .75rem .5rem 1rem; border-left:1px solid var(--line); min-width:0; }
+.phases > div:first-child { border-left:0; padding-left:0; }
+.phases h2 { margin:0; font-size:1rem; font-weight:600; color:var(--soft); }
+.phases .now h2 { color:var(--ink); }
+.phases p { margin:0; color:var(--soft); font-size:.9375rem; }
+.phases dl { display:flex; flex-wrap:wrap; gap:.125rem 1.5rem; margin:.25rem 0 0; }
+.phases dl div { display:flex; flex-direction:column-reverse; }
+.phases dt { color:var(--soft); font-size:.9375rem; }
+.phases dd { margin:0; font-size:1.25rem; font-weight:600; line-height:1.3; }
+.phases small { font-size:.875rem; font-weight:400; color:var(--soft); }
+
+details { margin-top:.75rem; }
+summary { cursor:pointer; color:var(--soft); width:max-content; min-height:32px; }
+summary:hover, footer button:hover:not(:disabled), footer a:hover { color:var(--ink); }
+table { border-collapse:collapse; width:100%; min-width:42rem; }
+th, td { text-align:right; padding:.4rem .75rem; border-bottom:1px solid var(--line); }
+th { font-weight:400; color:var(--soft); font-size:.9375rem; }
+th:first-child, td:first-child { text-align:left; padding-left:0; }
+.method { color:var(--soft); font-size:.9375rem; max-width:80ch; }
+
+footer { display:flex; flex-wrap:wrap; align-items:center; gap:0 1.75rem; border-top:1px solid var(--line); margin-top:1rem; padding:.25rem 0; color:var(--soft); font-size:.9375rem; }
+footer button, footer a { border:0; background:none; padding:0; color:var(--soft); min-height:44px; display:inline-flex; align-items:center; text-decoration:none; }
+footer button:disabled { opacity:.5; }
+footer #session { margin-right:auto; }
+pre { margin:0 0 1rem; height:16rem; flex:none; overflow:auto; background:var(--fill); padding:1rem; font:.875rem/1.45 Consolas,monospace; }
+dialog { background:var(--bg); color:var(--ink); border:0; border-radius:8px; padding:1.75rem; max-width:28rem; }
+dialog::backdrop { background:#0009; }
+dialog h2 { margin:0; font-size:1.375rem; }
+dialog p { margin:.5rem 0 1.5rem; color:var(--soft); }
+dialog div { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.75rem; }
+
+@media (max-width:800px) {
+  body { padding:0 1rem; }
+  header { display:block; }
+  header p { padding-bottom:0; }
+  nav { gap:1.25rem; }
+  .head { flex-direction:column; min-height:0; }
+  h1 { font-size:1.375rem; }
+  .controls { justify-items:start; }
+  #why { text-align:left; }
+  .phases > div { padding-left:.5rem; padding-right:.25rem; }
+  .plot { min-height:220px; }
+}
+@media (prefers-reduced-motion:reduce) { *, *::before { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <p>Demo kiểm tải rạp phim</p>
+  <nav aria-label="Các bước demo">
+    <button data-view="prepare"></button>
+    <button data-view="contention"></button>
+    <button data-view="spike"></button>
+    <button data-view="failover"></button>
+  </nav>
+</header>
+<main id="main">
+  <div class="head">
+    <div><h1 id="title" role="status"></h1><p class="lead" id="lead"></p></div>
+    <div class="controls">
+      <div>
+        <label id="rate-label">Tải đỉnh <select id="rate"><option value="2000">2.000 yêu cầu/giây</option><option value="3000">3.000 yêu cầu/giây</option></select></label>
+        <button id="again">Chuẩn bị lại</button>
+        <button id="cancel">Dừng giữa chừng</button>
+        <button class="primary" id="go"></button>
+      </div>
+      <p id="why" role="status"></p>
+    </div>
+  </div>
+  <div id="viz"></div>
+  <details id="table-box"><summary>Bảng số liệu và cách đo</summary><div id="table"></div></details>
+</main>
+<footer>
+  <span id="session"></span>
+  <button id="log-toggle" aria-expanded="false" aria-controls="log">Nhật ký</button>
+  <a id="grafana" target="_blank" rel="noopener">Grafana</a>
+  <button id="theme"></button>
+  <button id="stop">Tắt hệ thống</button>
+</footer>
+<pre id="log" tabindex="0" hidden></pre>
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <h2 id="confirm-title">Tắt toàn bộ hệ thống demo?</h2>
+  <p>Dữ liệu vẫn được giữ. Muốn demo lại thì chạy bước Chuẩn bị.</p>
+  <div><button id="keep" autofocus>Để chạy tiếp</button><button class="primary" id="confirm-stop">Tắt hệ thống</button></div>
+</dialog>
+<script>
+const $ = id => document.getElementById(id);
+const names = { prepare: 'Chuẩn bị', contention: 'Tranh một ghế', spike: 'Tải tăng đột ngột', failover: 'Một API ngừng', stop: 'Tắt hệ thống' };
+const starts = { prepare: 'Bật hệ thống', contention: 'Cho 16 người đặt', spike: 'Tăng tải', failover: 'Bắt đầu' };
+const loadSeconds = { spike: 100, failover: 75 }, baseRate = 200, killAfter = 25; // must match demo-load.ps1
+let view = 'prepare', run = null, lines = [], status = null, series = null, finished = {}, grafana = '', offline = false;
+
+const busy = () => !!run && run.state === 'running';
+const number = (value, digits = 0) => Number(value).toLocaleString('vi-VN', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const clock = seconds => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
+// Writing only when the markup changed keeps CSS animations and screen reader announcements from restarting.
+function setHtml(element, html) { if (element.lastHtml !== html) { element.innerHTML = html; element.lastHtml = html; } }
+function setText(element, text) { if (element.textContent !== text) element.textContent = text; }
+
+const isUp = name => !offline && !!(status && status.up[name]);
+const systemUp = () => isUp('nginx') && isUp('api1') && isUp('api2');
+const isReady = () => systemUp() && status.expiresAt > Date.now();
+const minutesLeft = () => status && status.expiresAt ? Math.max(0, Math.floor((status.expiresAt - Date.now()) / 60000)) : 0;
+function blockedReason() {
+  if (offline) return 'Mất kết nối với trang điều khiển. Hãy mở lại demo-ui.cmd.';
+  if (busy()) return run.action === view ? '' : 'Đang chạy: ' + names[run.action];
+  if (view === 'prepare') return '';
+  if (!status) return 'Đang kiểm tra hệ thống';
+  if (!systemUp()) return 'Hệ thống chưa sẵn sàng. Hãy chạy bước Chuẩn bị.';
+  if (!isReady()) return 'Phiên đăng nhập thử đã hết hạn. Hãy chạy lại bước Chuẩn bị.';
+  if (view === 'contention' && status.seatsLeft < 1) return 'Đã dùng hết 9 ghế. Hãy chạy lại bước Chuẩn bị.';
+  return '';
+}
+
+// Reads a finished run: { title, lead, bad, rows, people }
+function resultOf({ run: { action, state }, lines: log }) {
+  const bad = (title, lead) => ({ title, lead, bad: true });
+  if (state === 'cancelled') return { title: 'Đã dừng giữa chừng', lead: 'Lượt này không có kết quả.' };
+  if (state === 'failed') return log.some(line => /error during connect|docker daemon|dockerDesktopLinuxEngine/i.test(line))
+    ? bad('Docker Desktop chưa chạy', 'Mở Docker Desktop, đợi khởi động xong rồi thử lại.')
+    : bad('Bước này không hoàn tất', 'Nguyên nhân nằm ở cuối Nhật ký.');
+  if (action === 'prepare') return null;
+  const unreadable = bad('Không đọc được kết quả', 'Xem các dòng cuối trong Nhật ký.');
+  if (action === 'contention') {
+    const k6 = log.map(line => line.match(/(\d+) booking created, (\d+) rejected/)).find(Boolean);
+    const db = log.map(line => line.match(/active_claims=(\d+) confirmed_bookings=(\d+) duplicate_groups=(\d+)/)).find(Boolean);
+    if (!k6 || !db) return unreadable;
+    return { people: [Number(k6[1]), Number(k6[2])], title: k6[1] + ' người mua được ghế, ' + k6[2] + ' người bị từ chối',
+      lead: 'Đã kiểm tra trong database: ghế này có ' + db[2] + ' booking, ' + (db[3] === '0' ? 'không bị bán trùng.' : 'bị bán trùng.') };
+  }
+  const rows = log.filter(line => /^(before|spike|after-\d+|steady)\s+\d/.test(line)).map(line => {
+    const [key, , sent, served, refused, failed, , p95] = line.trim().split(/\s+/);
+    return { key, sent: Number(sent), served: Number(served), refused: Number(refused), failed: Number(failed), p95: p95 === '-' ? null : Number(p95) };
+  });
+  if (!rows.length) return unreadable;
+  const failed = Math.max(...rows.map(row => row.failed));
+  if (action === 'failover') {
+    const speed = rows[0].p95 === null ? '' : ' 95% yêu cầu được trả lời trong ' + number(rows[0].p95) + ' ms.';
+    return failed > 0 ? { rows, bad: true, title: number(failed, 2) + '% yêu cầu bị lỗi khi API 2 ngừng', lead: 'API 2 đã được bật lại.' + speed }
+      : { rows, title: 'API 2 ngừng, không yêu cầu đọc nào bị lỗi', lead: 'API 1 nhận toàn bộ tải.' + speed };
+  }
+  const recovery = (log.join('\n').match(/recovery (\d+)s/) || [])[1];
+  const refused = rows.find(row => row.key === 'spike').refused;
+  const back = recovery === undefined ? 'Chưa trở lại bình thường trong lượt chạy này.'
+    : recovery === '0' ? 'Trở lại bình thường ngay khi tải giảm.' : 'Trở lại bình thường khoảng ' + recovery + ' giây sau khi tải giảm.';
+  if (failed > 0) return { rows, bad: true, title: 'Có lúc ' + number(failed, 1) + '% yêu cầu bị lỗi', lead: back };
+  return refused > 0 ? { rows, title: 'Từ chối ' + number(refused, 1) + '% yêu cầu lúc cao điểm, không có lỗi', lead: back }
+    : { rows, title: 'Máy chịu được mức tải này, không phải từ chối yêu cầu nào', lead: 'Không có lỗi. ' + back };
+}
+
+const loadTime = () => run && run.loadStartedAt ? Math.min(loadSeconds[run.action], (Date.now() - run.loadStartedAt) / 1000) : null;
+const prepareTask = () => lines.some(line => /Warming up/.test(line)) ? 2 : lines.some(line => /Container .*nginx.* Healthy|movies/.test(line)) ? 1 : 0;
+function runningText() {
+  const time = loadTime(), text = (title, lead) => ({ title, lead: lead || 'Đã chạy ' + clock((Date.now() - run.startedAt) / 1000) + '.' });
+  if (run.cancelling) return text('Đang dừng', run.action === 'failover' ? 'API 2 sẽ được bật lại nếu đã bị tắt.' : '');
+  if (run.action === 'stop') return text('Đang tắt hệ thống');
+  if (run.action === 'prepare') return text(['Đang bật hệ thống', 'Đang tạo dữ liệu', 'Đang làm nóng hai API'][prepareTask()]);
+  if (run.action === 'contention') return text('16 người đang đặt cùng một ghế', 'Sau đó kết quả được kiểm tra trong database.');
+  if (time === null) return text('Đang khởi động', 'Biểu đồ bắt đầu chạy sau vài giây.');
+  if (time >= loadSeconds[run.action]) return text(run.action === 'failover' ? 'Đang bật lại API 2' : 'Đang tổng hợp kết quả');
+  const left = 'Còn ' + Math.ceil(loadSeconds[run.action] - time) + ' giây.';
+  if (run.action === 'spike') return time < 30 ? text('Tải bình thường', 'Tải tăng sau ' + Math.ceil(30 - time) + ' giây.')
+    : time < 70 ? text('Cao điểm', 'Tải giảm sau ' + Math.ceil(70 - time) + ' giây.') : text('Tải đã giảm', left);
+  if (run.killedAt) return text('API 2 đã ngừng, API 1 nhận toàn bộ tải', left);
+  const wait = Math.ceil(killAfter - time);
+  return text('Hai API đang chia tải', wait > 0 ? 'API 2 sẽ bị tắt sau khoảng ' + wait + ' giây.' : 'Đang tắt API 2.');
+}
+function idleText() {
+  if (view === 'prepare') return isReady() ? { title: 'Hệ thống đã sẵn sàng', lead: 'Dữ liệu thử còn dùng được ' + minutesLeft() + ' phút.' }
+    : { title: 'Bật hệ thống trước khi demo', lead: 'Bật các máy chủ, tạo dữ liệu mới và làm nóng hai API. Mất khoảng 2 phút, lần đầu trên máy mới sẽ lâu hơn.' };
+  if (view === 'contention') return { title: '16 người cùng đặt một ghế', lead: 'Chỉ một người được mua. Yêu cầu đi qua hai API khác nhau.' };
+  if (view === 'spike') return { title: 'Tải tăng từ 200 lên ' + number($('rate').value) + ' yêu cầu/giây', lead: 'Khi quá sức, hệ thống từ chối bớt yêu cầu thay vì để lỗi.' };
+  return { title: 'Tắt một API khi đang có tải', lead: 'Giữ 200 yêu cầu đọc mỗi giây trong 75 giây. API 2 bị tắt ở khoảng giây 25 và được bật lại khi kết thúc.' };
+}
+
+// The nine contention seats of the fixtures. k6 reports totals only, so which person wins is illustrative.
+function fanPicture(log, result) {
+  const used = status && status.expiresAt ? 9 - status.seatsLeft : 0;
+  const picked = log.map(line => line.match(/\(seat (\d) of 9\)/)).find(Boolean), target = picked ? Number(picked[1]) - 1 : Math.min(used, 8);
+  const [won, lost] = result && result.people ? result.people : [0, 0], done = won + lost > 0, count = done ? won + lost : 16;
+  const winner = done ? (target * 5 + 3) % count : -1, seatX = index => 600 + (index - 4) * 122;
+  let ways = '', people = '', seats = '';
+  for (let index = 0; index < count; index++) {
+    const x = 32 + index * 1136 / (count - 1), isWinner = index === winner;
+    const way = '<path class="way' + (isWinner ? ' won" pathLength="1' : '') + '" d="M' + x + ' 80C' + x + ' 190 ' + seatX(target) + ' 160 ' + seatX(target) + ' 264"/>';
+    ways = isWinner ? ways + way : way + ways; // the winner's line stays on top
+    people += '<g class="person' + (!done ? '' : isWinner ? ' won' : ' lost') + '"><circle cx="' + x + '" cy="38" r="9"/><path d="M' + (x - 16) + ' 70c0-11 7-18 16-18s16 7 16 18z"/></g>'
+      + (done ? '<text x="' + x + '" y="18"' + (isWinner ? ' class="strong"' : '') + '>' + (isWinner ? '201' : '409') + '</text>' : '');
+  }
+  for (let index = 0; index < 9; index++) {
+    const x = seatX(index), isTarget = index === target, isUsed = !isTarget && index < used;
+    const part = (left, top, width, height, radius) => '<rect x="' + (x + left) + '" y="' + top + '" width="' + width + '" height="' + height + '" rx="' + radius + '"/>';
+    seats += '<g class="seat' + (isUsed ? ' used' : isTarget ? ' target' + (done ? ' sold' : '') : '') + '">' + part(-30, 270, 60, 56, 12) + part(-36, 318, 72, 24, 6) + part(-46, 300, 14, 42, 6) + part(32, 300, 14, 42, 6) + '</g>'
+      + '<text x="' + x + '" y="370"' + (isTarget ? ' class="strong"' : '') + '>' + (isUsed ? 'Đã dùng' : isTarget && done ? 'Đã bán' : 'Ghế ' + (index + 1)) + '</text>';
+  }
+  return '<div class="wide middle"><svg class="fan" viewBox="0 0 1200 380" role="img" aria-label="' + (done ? won + ' người mua được ghế, ' + lost + ' người bị từ chối' : '16 người cùng chọn một ghế') + '">'
+    + ways + people + seats + '</svg></div>';
+}
+
+function mapPicture(bin, killed) {
+  const starting = busy() && run.action === 'prepare', rates = bin ? bin.ok : null;
+  const note = up => up ? 'Đang chạy' : starting ? 'Đang chờ' : 'Chưa chạy', tone = (up, down) => down ? 'down' : up ? 'up' : '';
+  const node = (x, y, name, up, text, down) => '<g class="' + tone(up, down) + '"><rect x="' + x + '" y="' + y + '" width="180" height="70" rx="6"/><text x="' + (x + 90) + '" y="' + (y + 31)
+    + '">' + name + '</text><text class="note" x="' + (x + 90) + '" y="' + (y + 54) + '">' + text + '</text></g>';
+  // With traffic, the width of a line is its share of the requests.
+  const line = (path, up, down, value) => '<path class="' + tone(up, down) + '" stroke-width="' + (rates ? Math.max(1.5, value / 22).toFixed(1) : 2) + '" d="' + path + '"/>';
+  const nginx = isUp('nginx'), one = isUp('api1'), two = isUp('api2'), [a, b] = rates || [0, 0];
+  const load = (up, value) => rates ? number(value) + ' yêu cầu/giây' : note(up);
+  return '<div class="wide' + (view === 'failover' ? '' : ' middle') + '"><svg class="map" viewBox="0 0 1000 172" role="img" aria-label="Người dùng gửi yêu cầu tới nginx, nginx chia cho API 1 và API 2, cả hai dùng chung PostgreSQL">'
+    + line('M182 86H270', nginx, false, a + b) + line('M450 86C500 86 490 37 540 37', nginx && one, false, a) + line('M450 86C500 86 490 135 540 135', nginx && two, killed, b)
+    + line('M720 37C770 37 760 86 818 86', one, false, a) + line('M720 135C770 135 760 86 818 86', two, killed, b)
+    + node(2, 51, 'Người dùng', nginx, 'k6 giả lập') + node(270, 51, 'nginx', nginx, note(nginx)) + node(540, 2, 'API 1', one, load(one, a)) + node(540, 100, 'API 2', two, killed ? 'Đã ngừng' : load(two, b), killed)
+    + node(818, 51, 'PostgreSQL', one || two, note(one || two)) + '</svg></div>'; // API readiness includes a database check
+}
+
+// Stacked areas, so that the outline is the total.
+let plotted = null; // what the tooltip reads
+function plotPicture(action, bins, rate, time, killedAt) {
+  const total = loadSeconds[action], failover = action === 'failover', max = failover ? 250 : rate * 1.14, ticks = failover ? [100, 200] : [rate / 2, rate];
+  const layers = failover ? [['API 1', 'served', bin => bin.ok[0]], ['API 2', 'served2', bin => bin.ok[1]]]
+    : [['Thành công', 'served', bin => bin.ok[0] + bin.ok[1]], ['Từ chối (429)', 'refused', bin => bin.rejected], ['Lỗi (5xx)', 'failed', bin => bin.failed]];
+  const box = document.querySelector('.plot'), W = box.clientWidth || 1200, H = box.clientHeight || 240, top = 4, bottom = H - (failover ? 24 : 1);
+  const left = failover ? 36 : 0; // the spike plot starts at the edge so that its phases line up with the columns below
+  plotted = { total, bins, layers, left };
+  const X = value => Number((left + value / total * (W - left)).toFixed(1)), Y = value => Number((bottom - Math.min(value, max) / max * (bottom - top)).toFixed(1));
+  const across = (y, name) => '<line class="' + name + '" x1="' + left + '" x2="' + W + '" y1="' + y + '" y2="' + y + '"/>', down = x => '<line class="now" x1="' + x + '" x2="' + x + '" y1="' + top + '" y2="' + bottom + '"/>';
+  let body = ticks.map(tick => across(Y(tick), 'grid')).join('');
+  if (bins.length) {
+    const points = [{ at: 0, bin: bins[0] }, ...bins.map(bin => ({ at: (bin.from + bin.to) / 2, bin })), { at: bins.at(-1).to, bin: bins.at(-1) }];
+    let base = points.map(() => 0);
+    for (const [, colour, read] of layers) {
+      const next = points.map((point, index) => base[index] + read(point.bin)), edge = heights => points.map((point, index) => X(point.at) + ' ' + Y(heights[index]));
+      if (points.some(point => read(point.bin) > 0)) body += '<path class="layer" fill="var(--' + colour + ')" d="M' + edge(next).join('L') + 'L' + edge(base).reverse().join('L') + 'Z"/>';
+      base = next;
+    }
+  }
+  if (!failover) body += '<path class="goal" d="M0 ' + Y(baseRate) + 'H' + X(30) + 'L' + X(31) + ' ' + Y(rate) + 'H' + X(70) + 'L' + X(71) + ' ' + Y(baseRate) + 'H' + W + '"/>';
+  body += across(bottom, 'grid') + ticks.map((tick, index) => '<text class="tick" x="0" y="' + (Y(tick) + (failover ? 5 : -6)) + '">' + number(tick) + (index && !failover ? ' yêu cầu/giây' : '') + '</text>').join('');
+  if (failover) {
+    body += [0, 25, 50, 75].map(second => '<text x="' + X(second) + '" y="' + (H - 5) + '" text-anchor="' + (second === 0 ? 'start' : second === 75 ? 'end' : 'middle') + '">' + (second ? '' : 'Giây ') + second + '</text>').join('');
+    if (killedAt !== null) body += down(X(killedAt)) + '<text class="mark" x="' + (X(killedAt) + 8) + '" y="' + (top + 16) + '">Tắt API 2</text>';
+  }
+  if (time !== null && time < total) body += down(X(time));
+  return { legend: layers.map(([name, colour]) => '<li><i style="--c:var(--' + colour + ')"></i>' + name + '</li>').join('') + (failover ? '<li>Đơn vị: yêu cầu/giây</li>' : '<li><i class="dash"></i>Mức tải đặt ra</li>'),
+    svg: '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Số yêu cầu mỗi giây theo thời gian">' + body + '</svg>' };
+}
+function phasesPicture(result, rate, time) {
+  const rows = result && result.rows, now = time === null ? -1 : time < 30 ? 0 : time < 70 ? 1 : 2;
+  const pick = rows ? [rows.find(row => row.key === 'before'), rows.find(row => row.key === 'spike'), rows.at(-1)] : [];
+  return [['Trước cao điểm', baseRate, 30], ['Cao điểm', rate, 40], ['Sau cao điểm', baseRate, 30]].map(([name, target, seconds], index) => {
+    const row = pick[index], item = (value, label) => '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>';
+    return '<div' + (index === now ? ' class="now"' : '') + '><h2>' + name + (row && index === 2 ? ', 10 giây cuối' : '') + '</h2>' + (row
+      ? '<dl>' + item(number(row.served), 'thành công/giây') + item(number(row.refused, 1) + '%', 'bị từ chối') + item(row.p95 === null ? '-' : number(row.p95) + ' <small>ms</small>', 'p95') + '</dl>'
+      : '<p>' + number(target) + ' yêu cầu/giây trong ' + seconds + ' giây</p>') + '</div>';
+  }).join('');
+}
+function tablePicture(action, rows) {
+  const label = key => ({ before: 'Trước cao điểm', spike: 'Cao điểm', steady: 'Cả lượt chạy' })[key] || 'Sau cao điểm, giây ' + key.slice(6) + '–' + (Number(key.slice(6)) + 10);
+  return '<div class="wide"><table><thead><tr><th>Giai đoạn</th><th>Đã gửi/giây</th><th>Thành công/giây</th><th>Từ chối (429)</th><th>Lỗi</th><th>p95</th></tr></thead><tbody>'
+    + rows.map(row => '<tr><td>' + label(row.key) + '</td><td>' + number(row.sent) + '</td><td>' + number(row.served) + '</td><td>' + number(row.refused, 1) + '%</td><td>' + number(row.failed, 1) + '%</td><td>'
+      + (row.p95 === null ? '-' : number(row.p95) + ' ms') + '</td></tr>').join('') + '</tbody></table></div><p class="method">Số trong bảng do k6 đo từ phía người dùng. p95: 95% yêu cầu thành công được trả lời trong khoảng thời gian này. '
+    + 'Biểu đồ lấy từ bộ đếm của từng API, mỗi 5 giây một điểm' + (action === 'failover' ? '; vài giây cuối của API 2 trước khi tắt được ước lượng theo lần đo gần nhất.' : '. Khi quá tải, k6 trên cùng máy có thể không gửi đủ mức tải đặt ra.') + '</p>';
+}
+
+function render() {
+  const running = busy(), mine = running && (run.action === view || run.action === 'stop'), record = mine ? null : finished[view];
+  if (record && record.result === undefined) record.result = resultOf(record);
+  const result = record ? record.result : null, text = mine ? runningText() : result || idleText();
+  document.querySelectorAll('nav button').forEach((button, index) => {
+    const key = button.dataset.view, state = running && run.action === key ? 'running' : finished[key] ? finished[key].run.state : '';
+    if (key === view) button.setAttribute('aria-current', 'step'); else button.removeAttribute('aria-current');
+    button.dataset.state = state;
+    setText(button, (index + 1) + '. ' + names[key] + ({ running: ' (đang chạy)', done: ' ✓', failed: ' (lỗi)' }[state] || ''));
+  });
+  setText($('title'), text.title);
+  setText($('lead'), text.lead);
+  $('main').classList.toggle('bad', !!text.bad);
+  $('main').classList.toggle('running', mine);
+
+  const why = blockedReason(), goOn = view === 'prepare' && isReady() && !running && !result;
+  setText($('why'), why);
+  $('go').hidden = mine;
+  $('go').disabled = running || !!why;
+  setText($('go'), goOn ? 'Sang bước 2' : record ? 'Chạy lại' : starts[view]);
+  $('again').hidden = !goOn;
+  $('rate-label').hidden = view !== 'spike' || mine;
+  $('cancel').hidden = !mine || ['contention', 'stop'].includes(run.action);
+  $('cancel').disabled = !!(run && run.cancelling);
+  $('stop').disabled = running || offline;
+
+  const shown = mine && run.action === view ? run : record ? record.run : null, data = mine ? series : record && record.series;
+  const bins = shown && data && data.id === shown.id ? data.bins : [], time = mine && loadSeconds[run.action] ? loadTime() : null;
+  if (view === 'prepare') {
+    const task = mine && run.action === 'prepare' ? prepareTask() : -1;
+    setHtml($('viz'), mapPicture(null, false) + (task < 0 ? '' : '<ol class="tasks">' + ['Bật hệ thống', 'Tạo dữ liệu', 'Làm nóng hai API'].map((name, index) =>
+      '<li class="' + (index < task ? 'done' : index === task ? 'now' : '') + '">' + name + (index < task ? ' ✓' : '') + '</li>').join('') + '</ol>'));
+  } else if (view === 'contention') setHtml($('viz'), fanPicture(mine ? lines : record ? record.lines : [], result));
+  else {
+    const failover = view === 'failover', rate = shown && shown.rate || Number($('rate').value), part = name => $('viz').querySelector(name);
+    const killed = shown && shown.killedAt ? (shown.killedAt - shown.loadStartedAt) / 1000 : null;
+    // The frame is written once per step; its parts are filled first so that the plot is drawn at its real size.
+    setHtml($('viz'), (failover ? '<div class="small"></div>' : '') + '<ul class="legend"><li>&nbsp;</li></ul><div class="plot"><div class="draw"></div><div id="tip" hidden></div></div>' + (failover ? '' : '<div class="phases"></div>'));
+    if (failover) setHtml(part('.small'), mapPicture(mine ? bins.at(-1) : null, mine && killed !== null && !isUp('api2')));
+    else setHtml(part('.phases'), phasesPicture(result, rate, time));
+    const picture = plotPicture(view, bins, rate, time, killed);
+    setHtml(part('.legend'), picture.legend);
+    setHtml(part('.draw'), picture.svg);
+  }
+  $('table-box').hidden = !(result && result.rows);
+  setHtml($('table'), result && result.rows ? tablePicture(view, result.rows) : '');
+
+  setText($('session'), isReady() ? 'Dữ liệu còn ' + minutesLeft() + ' phút, còn ' + status.seatsLeft + ' lượt tranh ghế' : '');
+  setText($('theme'), document.documentElement.dataset.theme === 'dark' ? 'Nền sáng' : 'Nền tối');
+  $('grafana').hidden = !isUp('grafana');
+  $('grafana').href = grafana + '/d/cinema-load-demo';
+}
+function keepRun() { // same rule as finish() in demo-ui.mjs
+  if (!run || run.state === 'running') return;
+  if (['prepare', 'stop'].includes(run.action) && run.state === 'done') finished = {};
+  if (run.action !== 'stop') finished[run.action] = { run, lines, series };
+  else if (run.state === 'failed') finished[view] = { run, lines, series };
+  if (run.state === 'failed') openLog(true);
+}
+function openLog(open) { $('log').hidden = !open; $('log-toggle').setAttribute('aria-expanded', open); $('log').scrollTop = $('log').scrollHeight; }
+function showLog() { $('log').textContent = lines.join('\n'); $('log').scrollTop = $('log').scrollHeight; }
+async function post(url) {
+  try {
+    const response = await fetch(url, { method: 'POST' });
+    if (!response.ok) $('why').textContent = (await response.json()).error;
+  } catch { offline = true; render(); }
+}
+function show(next) { view = next; $('table-box').open = false; render(); }
+document.querySelectorAll('nav button').forEach(button => button.onclick = () => show(button.dataset.view));
+$('go').onclick = () => !$('again').hidden ? show('contention') : post('/run/' + view + (view === 'spike' ? '?rate=' + $('rate').value : ''));
+$('again').onclick = () => post('/run/prepare');
+$('rate').onchange = () => { delete finished.spike; render(); };
+$('cancel').onclick = () => post('/cancel');
+$('stop').onclick = () => $('confirm').showModal();
+$('keep').onclick = () => $('confirm').close();
+$('confirm-stop').onclick = () => { $('confirm').close(); post('/run/stop'); };
+$('log-toggle').onclick = () => { openLog($('log').hidden); if (!$('log').hidden) $('log').scrollIntoView({ block: 'end' }); };
+$('theme').onclick = () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('demo-theme', next); } catch { /* private mode */ }
+  render();
+};
+$('viz').onpointermove = event => {
+  const box = event.target.closest('.plot'), tip = $('tip');
+  if (!tip) return;
+  const left = box ? event.clientX - box.getBoundingClientRect().left : 0, second = box ? (left - plotted.left) / (box.clientWidth - plotted.left) * plotted.total : -1;
+  const bin = plotted.bins.find(item => second >= item.from && second < item.to);
+  tip.hidden = !bin;
+  if (!bin) return;
+  tip.innerHTML = '<b>Giây ' + bin.from + '–' + bin.to + '</b>' + plotted.layers.map(([name, , read]) => name + ': ' + number(read(bin)) + '/giây').join('<br>');
+  tip.style.left = Math.min(left + 14, box.clientWidth - tip.offsetWidth) + 'px';
+};
+$('viz').onpointerleave = () => { if ($('tip')) $('tip').hidden = true; };
+new ResizeObserver(() => render()).observe($('viz'));
+$('table-box').ontoggle = render;
+
+const events = new EventSource('/events');
+events.addEventListener('hello', event => {
+  ({ grafana, run, lines, status, series = null, finished = {} } = JSON.parse(event.data));
+  offline = false;
+  if (run && starts[run.action]) view = run.action;
+  if (run && run.state === 'failed') keepRun();
+  showLog(); render();
+});
+events.addEventListener('status', event => { status = JSON.parse(event.data); render(); });
+events.addEventListener('line', event => { lines.push(JSON.parse(event.data)); showLog(); render(); });
+events.addEventListener('series', event => {
+  series = JSON.parse(event.data);
+  for (const record of Object.values(finished)) if (record.run.id === series.id) record.series = series;
+  render();
+});
+events.addEventListener('run', event => {
+  const next = JSON.parse(event.data);
+  if (!run || run.id !== next.id) { lines = []; series = null; showLog(); }
+  run = next; keepRun(); render();
+});
+events.onerror = () => { offline = true; render(); };
+setInterval(() => { if (busy()) render(); }, 500);
+render();
+</script>
+</body>
+</html>
