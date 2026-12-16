@@ -12,7 +12,6 @@ const port = Number(process.env.DEMO_UI_PORT || 7070);
 const origins = ['http://127.0.0.1:' + port, 'http://localhost:' + port];
 const env = (name, fallback) => process.env[name] || fallback;
 const grafana = 'http://127.0.0.1:' + env('GRAFANA_PORT', '3000');
-const prometheus = 'http://127.0.0.1:' + env('PROMETHEUS_PORT', '9090');
 const services = {
     nginx: 'http://127.0.0.1:' + env('SCALE_NGINX_PORT', '8080') + '/nginx-health',
     api1: 'http://127.0.0.1:' + env('SCALE_API1_PORT', '8081') + '/actuator/health/readiness',
@@ -22,7 +21,8 @@ const services = {
 const actions = ['prepare', 'contention', 'spike', 'failover', 'stop'];
 const spikeRates = [2000, 3000];
 const loadSeconds = { spike: 100, failover: 75 }; // must match demo-load.ps1
-const binSeconds = 5; // Prometheus scrapes every 5 seconds
+const binSeconds = 2.5; // one column of the charts
+const version = 3; // change it together with the one in demo-ui.html when the events change
 
 const clients = new Set();
 let child = null;
@@ -54,71 +54,72 @@ async function pollStatus() {
     setTimeout(pollStatus, 1500);
 }
 
-// Raw counters are read instead of rate() so that every bin shows its own five seconds without delay.
-async function readSeries(of) {
-    const start = of.loadStartedAt / 1000, end = start + loadSeconds[of.action];
-    const at = Math.min(Date.now() / 1000, end + 2 * binSeconds), range = Math.ceil(at - start + 3 * binSeconds);
-    const read = async selector => {
-        const query = new URLSearchParams({ query: selector + '[' + range + 's]', time: at.toFixed(3) });
-        const response = await fetch(prometheus + '/api/v1/query?' + query, { signal: AbortSignal.timeout(2000) });
-        return (await response.json()).data.result;
-    };
-    const [requests, limited] = await Promise.all([
-        read('http_server_requests_seconds_count{job="cinema-api",uri=~"/api/v1/.*"}'),
-        read('cinema_rate_limit_rejected_total{job="cinema-api"}')]);
-    const killed = (of.killedAt || Infinity) / 1000;
+// The counters are read from the APIs every second; Prometheus scrapes too rarely for a live chart.
+let samples = { api1: [], api2: [] }; // { time, ok, rejected, failed } of the current load run
+async function readCounters(name) {
+    const asked = Date.now();
+    const response = await fetch(services[name].replace('health/readiness', 'prometheus'), { signal: AbortSignal.timeout(3000) });
+    const sample = { ok: 0, rejected: 0, failed: 0 };
+    for (const line of (await response.text()).split('\n')) {
+        const value = Number(line.slice(line.lastIndexOf(' ') + 1));
+        if (line.startsWith('cinema_rate_limit_rejected_total')) sample.rejected += value;
+        else if (line.startsWith('http_server_requests_seconds_count{') && line.includes('uri="/api/v1/')) sample[line.includes('status="5') ? 'failed' : 'ok'] += value;
+    }
+    return { time: (asked + Date.now()) / 2, ...sample };
+}
+async function pollCounters(name) {
+    const of = run, end = of && of.loadStartedAt ? of.loadStartedAt + loadSeconds[of.action] * 1000 : Infinity;
+    if (of && loadSeconds[of.action] && samples[name].every(sample => sample.time < end) && (of.state === 'running' || Date.now() < end + 5000)) {
+        try {
+            const sample = await readCounters(name);
+            if (run.id === of.id && !(name === 'api2' && run.killedAt)) {
+                samples[name].push(sample);
+                sendSeries();
+            }
+        } catch { /* stopped or too busy to answer; the gap is filled between the neighbouring samples */ }
+        if (name === 'api2' && run.killedAt) sendSeries();
+    }
+    setTimeout(pollCounters, 1000, name);
+}
+function readBins() {
+    const start = run.loadStartedAt, end = start + loadSeconds[run.action] * 1000, kinds = ['ok', 'rejected', 'failed'], bins = [];
     const apis = ['api1', 'api2'].map(name => {
-        const samples = new Map(); // scrape time -> { ok, rejected, failed }
-        const add = (list, kind) => list.filter(item => item.metric.instance === name).forEach(item => item.values.forEach(([time, value]) => {
-            if (name === 'api2' && time > killed) return;
-            if (!samples.has(time)) samples.set(time, { time, ok: 0, rejected: 0, failed: 0 });
-            samples.get(time)[kind(item.metric)] += Number(value);
-        }));
-        add(requests, metric => metric.status.startsWith('5') ? 'failed' : 'ok');
-        add(limited, () => 'rejected');
-        const sorted = [...samples.values()].sort((a, b) => a.time - b.time), last = sorted.at(-1), previous = sorted.at(-2);
-        // API 2 takes the counts after its last scrape with it, so its last known rate is kept up to the kill.
-        if (name === 'api2' && killed < Infinity && previous) {
-            const factor = (killed - last.time) / (last.time - previous.time), extended = { time: killed };
-            for (const kind of ['ok', 'rejected', 'failed']) extended[kind] = last[kind] + (last[kind] - previous[kind]) * factor;
-            sorted.push(extended, { ...extended, time: end + 60 });
+        const list = [...samples[name]], last = list.at(-1), previous = list.at(-2);
+        // API 2 takes the counts after its last sample with it, so its last known rate is kept up to the kill.
+        if (name === 'api2' && run.killedAt && previous) {
+            const factor = Math.max(0, run.killedAt - last.time) / (last.time - previous.time), extended = { time: run.killedAt };
+            for (const kind of kinds) extended[kind] = last[kind] + (last[kind] - previous[kind]) * factor;
+            list.push(extended, { ...extended, time: end + 60000 });
         }
         // Counters stand still outside the run, so pin them at its edges instead of spreading the load past them.
-        const before = sorted.filter(sample => sample.time < start).at(-1), after = sorted.find(sample => sample.time >= end);
-        if (before) sorted.push({ ...before, time: start });
-        if (after) sorted.push({ ...after, time: end });
-        return sorted.sort((a, b) => a.time - b.time);
+        const before = list.filter(sample => sample.time < start).at(-1), after = list.find(sample => sample.time >= end);
+        if (before) list.push({ ...before, time: start });
+        if (after) list.push({ ...after, time: end });
+        return list.sort((a, b) => a.time - b.time);
     });
-    const valueAt = (samples, time, kind) => {
-        const next = samples.findIndex(sample => sample.time >= time);
-        if (next <= 0) return samples[0][kind];
-        const a = samples[next - 1], b = samples[next];
+    if (apis.some(list => list.length < 2)) return bins;
+    const valueAt = (list, time, kind) => {
+        const next = list.findIndex(sample => sample.time >= time);
+        if (next <= 0) return list[0][kind];
+        const a = list[next - 1], b = list[next];
         return a[kind] + (b[kind] - a[kind]) * (time - a.time) / (b.time - a.time);
     };
-    const bins = [];
-    if (apis.some(samples => samples.length < 2)) return bins;
-    for (let from = 0; from < loadSeconds[of.action]; from += binSeconds) {
-        const to = from + binSeconds;
-        if (apis.some(samples => samples.at(-1).time < start + to)) break;
-        const rate = (samples, kind) => Math.max(0, valueAt(samples, start + to, kind) - valueAt(samples, start + from, kind)) / binSeconds;
+    for (let from = 0; from < loadSeconds[run.action]; from += binSeconds) {
+        const left = start + from * 1000, right = left + binSeconds * 1000;
+        if (apis.some(list => list.at(-1).time < right)) break;
+        const rate = (list, kind) => Math.max(0, valueAt(list, right, kind) - valueAt(list, left, kind)) / binSeconds;
         const total = kind => rate(apis[0], kind) + rate(apis[1], kind);
-        bins.push({ from, to, ok: apis.map(samples => rate(samples, 'ok')), rejected: total('rejected'), failed: total('failed') });
+        bins.push({ from, to: from + binSeconds, ok: apis.map(list => rate(list, 'ok')), rejected: total('rejected'), failed: total('failed') });
     }
     return bins;
 }
-async function pollSeries() {
-    const of = run;
-    if (of && of.loadStartedAt && loadSeconds[of.action] && Date.now() < of.loadStartedAt + (loadSeconds[of.action] + 15) * 1000) {
-        try {
-            const next = { id: of.id, bins: await readSeries(of) };
-            if (run.id === of.id) {
-                series = next;
-                if (finished[of.action] && finished[of.action].run.id === of.id) finished[of.action].series = next;
-                send('series', next);
-            }
-        } catch { /* Prometheus is not answering; the next poll tries again */ }
-    }
-    setTimeout(pollSeries, 1500);
+function sendSeries() {
+    if (!run.loadStartedAt) return;
+    const bins = readBins();
+    if (series && series.bins.length === bins.length) return;
+    series = { id: run.id, bins };
+    if (finished[run.action] && finished[run.action].run.id === run.id) finished[run.action].series = series;
+    send('series', series);
 }
 
 function addLine(line) {
@@ -159,6 +160,7 @@ function finish(state) {
 function start(action, extra = [], rate = null) {
     lines = [];
     series = null;
+    samples = { api1: [], api2: [] };
     run = { id: Date.now(), action, rate, startedAt: Date.now(), endedAt: null, state: 'running' };
     send('run', run);
     child = launch(action, extra);
@@ -194,7 +196,7 @@ const server = http.createServer(async (request, response) => {
     }
     if (request.method === 'GET' && url.pathname === '/events') {
         response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' });
-        response.write('event: hello\ndata: ' + JSON.stringify({ grafana, run, lines, status, series, finished }) + '\n\n');
+        response.write('event: hello\ndata: ' + JSON.stringify({ version, grafana, run, lines, status, series, finished }) + '\n\n');
         clients.add(response);
         request.on('close', () => clients.delete(response));
         return;
@@ -227,6 +229,7 @@ server.listen(port, '127.0.0.1', () => {
     console.log('Load demo page: ' + origins[0] + '\nPress Ctrl+C to stop the page. The Docker stack keeps running until you press "Tắt hệ thống".');
     if (!process.argv.includes('--no-open')) spawn('cmd.exe', ['/c', 'start', '', origins[0]], { windowsHide: true, stdio: 'ignore' });
     pollStatus();
-    pollSeries();
+    pollCounters('api1');
+    pollCounters('api2');
 });
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => { killTree(); process.exit(0); });
