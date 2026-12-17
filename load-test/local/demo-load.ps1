@@ -14,7 +14,7 @@ param(
     # could receive 429 instead of the expected 409.
     [ValidateRange(2, 16)][int]$Users = 16,
     [int]$BaseRate = 200,
-    [int]$SpikeRate = 2000,
+    [int]$SpikeRate = 3000,
     # nginx allows 1024 connections and a proxied request can use two, so stay well below 500.
     [ValidateRange(1, 450)][int]$MaxVUs = 400
 )
