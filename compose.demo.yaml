@@ -12,6 +12,11 @@ services:
   api1: *demo-api
   api2: *demo-api
 
+  # Replaces the nginx.docker.conf mount of compose.scale.yaml, which other measurements keep using.
+  nginx:
+    volumes:
+      - ./load-test/nginx/nginx.demo.conf:/etc/nginx/nginx.conf:ro
+
   # demo-ui.html links to the dashboard; viewing it needs no login. The port is bound to 127.0.0.1 in compose.observability.yaml.
   grafana:
     environment:

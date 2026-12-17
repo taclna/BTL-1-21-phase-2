@@ -19,7 +19,7 @@ const services = {
     grafana: grafana + '/api/health'
 };
 const actions = ['prepare', 'contention', 'spike', 'failover', 'stop'];
-const spikeRates = [2000, 3000];
+const spikeRates = [3000, 2000]; // the first one is the default
 const loadSeconds = { spike: 100, failover: 75 }; // must match demo-load.ps1
 const binSeconds = 2.5; // one column of the charts
 const version = 3; // change it together with the one in demo-ui.html when the events change
